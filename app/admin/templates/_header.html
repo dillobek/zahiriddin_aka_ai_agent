@@ -1,11 +1,17 @@
-<header>
-  <nav>
-    <b>🤖 AI Agent</b>
-    <a href="/" class="{{ 'active' if page == 'settings' }}">Ulanishlar</a>
-    <a href="/users" class="{{ 'active' if page == 'users' }}">Foydalanuvchilar{% if pending_count %} <span class="badge">{{ pending_count }}</span>{% endif %}</a>
-  </nav>
-  <span>
-    {% if bot_running %}🟢 <a href="https://t.me/{{ bot_username }}" target="_blank">@{{ bot_username }}</a>{% else %}🔴 Bot ishlamayapti{% endif %}
-    · <a href="/logout">Chiqish</a>
-  </span>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand-link" href="/" aria-label="AI Agent · Ulanishlar">{% include "_brand.html" %}</a>
+    <nav aria-label="Asosiy navigatsiya">
+      <a href="/" {% if page == 'settings' %}aria-current="page"{% endif %}>Ulanishlar</a>
+      <a href="/users" {% if page == 'users' %}aria-current="page"{% endif %}>Foydalanuvchilar{% if pending_count %} <span class="badge" aria-label="{{ pending_count }} ta yangi so‘rov">{{ pending_count }}</span>{% endif %}</a>
+    </nav>
+    <div class="header-tools">
+      {% if bot_running %}
+        <a class="bot-status online" href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener">@{{ bot_username }}</a>
+      {% else %}
+        <span class="bot-status">Bot ishlamayapti</span>
+      {% endif %}
+      <a class="logout" href="/logout">Chiqish</a>
+    </div>
+  </div>
 </header>

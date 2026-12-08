@@ -1,17 +1,40 @@
 {% extends "base.html" %}
+{% block title %}Admin panelga kirish{% endblock %}
 {% block body %}
-<main style="max-width:380px; margin-top:12vh;">
-  <div class="card">
-    <h2>🔐 Admin panelga kirish</h2>
-    {% if no_password %}
-      <div class="msg err">.env faylida ADMIN_PANEL_PASSWORD o'rnatilmagan.</div>
-    {% endif %}
-    {% if error %}<div class="msg err">{{ error }}</div>{% endif %}
-    <form method="post" action="/login">
-      <label for="password">Parol</label>
-      <input type="password" id="password" name="password" autofocus>
-      <p><button type="submit">Kirish</button></p>
-    </form>
+<main class="login">
+  <div class="login-art">
+    {% include "_brand.html" %}
+    <div class="orbital" aria-hidden="true">
+      <div class="globe"></div>
+      <i class="orbit"></i><i class="orbit"></i><i class="orbit"></i>
+    </div>
   </div>
+  <section class="login-content" aria-labelledby="login-title">
+    <div class="login-form">
+      <h1 id="login-title">Admin panelga kirish</h1>
+      <p class="muted">AI Agent boshqaruv paneliga kirish uchun parolingizni kiriting.</p>
+      {% if no_password %}<div class="msg err" role="alert">.env faylida ADMIN_PANEL_PASSWORD o'rnatilmagan.</div>{% endif %}
+      {% if error %}<div class="msg err" role="alert">{{ error }}</div>{% endif %}
+      <form method="post" action="/login">
+        <label for="password">Parol</label>
+        <div class="password-field">
+          <input type="password" id="password" name="password" autocomplete="current-password" required>
+          <button class="secondary" type="button" id="password-toggle" aria-controls="password" aria-pressed="false" hidden>Ko‘rsatish</button>
+        </div>
+        <button class="login-submit" type="submit">Kirish <span aria-hidden="true">↗</span></button>
+      </form>
+    </div>
+  </section>
 </main>
+<script>
+  const password = document.getElementById('password');
+  const toggle = document.getElementById('password-toggle');
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => {
+    const visible = password.type === 'password';
+    password.type = visible ? 'text' : 'password';
+    toggle.setAttribute('aria-pressed', String(visible));
+    toggle.textContent = visible ? 'Yashirish' : 'Ko‘rsatish';
+  });
+</script>
 {% endblock %}

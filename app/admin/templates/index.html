@@ -1,31 +1,38 @@
 {% extends "base.html" %}
+{% block title %}Ulanishlar{% endblock %}
 {% block body %}
 {% include "_header.html" %}
-<main>
-  {% if msg %}<div class="msg {{ 'ok' if ok else 'err' }}">{{ msg }}</div>{% endif %}
-  {% if not bot_running and bot_error %}<div class="msg err">🔴 {{ bot_error }}</div>{% endif %}
-
-  <div class="card">
-    <h2>ℹ️ Qanday ishlaydi</h2>
-    <div class="muted">
-      Bu panel faqat ulanishlar uchun. Agentlar bilan ishlash, sekretarni yoqish/o'chirish va kontent joylash —
-      Telegram bot orqali. Maxfiy maydonlarni bo'sh qoldirsangiz, eski qiymat saqlanib qoladi.
-    </div>
+<main class="shell">
+  <div class="page-heading">
+    <h1>Ulanishlar</h1>
+    <p class="muted">Telegram bot, AI modellari va kontent joylash xizmatlarini sozlang. Agentlar Telegram bot orqali boshqariladi.</p>
   </div>
+  {% if msg %}<div class="msg {{ 'ok' if ok else 'err' }}" role="status">{{ msg }}</div>{% endif %}
+  {% if not bot_running and bot_error %}<div class="msg err" role="alert">{{ bot_error }}</div>{% endif %}
 
   <form method="post" action="/save" id="settings">
+  <div class="settings-grid">
   {% for group, fields in groups %}
-    <div class="card">
-      <h2>{{ group }}
-        {% if group == 'Telegram bot' %}<span><button class="secondary" formaction="/bot/restart">Qayta ishga tushirish</button> <button class="secondary" formaction="/test/bot">Tekshirish</button></span>{% endif %}
-        {% if group.startswith('Claude') %}<button class="secondary" formaction="/test/claude">Tekshirish</button>{% endif %}
-        {% if group.startswith('OpenAI') %}<button class="secondary" formaction="/test/openai">Tekshirish</button>{% endif %}
-        {% if group == 'Instagram' %}<button class="secondary" formaction="/test/instagram">Tekshirish</button>{% endif %}
-        {% if group == 'Telegram kanal' %}<button class="secondary" formaction="/test/telegram">Tekshirish</button>{% endif %}
-      </h2>
+    <section class="card" aria-labelledby="group-{{ loop.index }}">
+      <div class="card-heading">
+        <div class="service-title">
+          {% if group.startswith('Telegram') %}<span class="service-mark telegram" aria-hidden="true">➤</span>
+          {% elif group.startswith('Claude') %}<span class="service-mark claude" aria-hidden="true">✳</span>
+          {% elif group == 'Instagram' %}<span class="service-mark instagram" aria-hidden="true">◎</span>
+          {% else %}<span class="service-mark" aria-hidden="true">✦</span>{% endif %}
+          <h2 id="group-{{ loop.index }}">{{ group }}</h2>
+        </div>
+        <div class="card-actions">
+          {% if group == 'Telegram bot' %}<button class="secondary" formaction="/bot/restart">Qayta ishga tushirish</button> <button class="secondary" formaction="/test/bot">Tekshirish</button>{% endif %}
+          {% if group.startswith('Claude') %}<button class="secondary" formaction="/test/claude">Tekshirish</button>{% endif %}
+          {% if group.startswith('OpenAI') %}<button class="secondary" formaction="/test/openai">Tekshirish</button>{% endif %}
+          {% if group == 'Instagram' %}<button class="secondary" formaction="/test/instagram">Tekshirish</button>{% endif %}
+          {% if group == 'Telegram kanal' %}<button class="secondary" formaction="/test/telegram">Tekshirish</button>{% endif %}
+        </div>
+      </div>
 
       {% if group == 'Instagram' %}
-        <div class="help">
+        <div class="help webhook">
           Meta App → Webhooks (Instagram) uchun:<br>
           Callback URL: {% if webhook_url %}<code>{{ webhook_url }}</code>{% else %}<b>.env da PUBLIC_BASE_URL ni kiriting</b>{% endif %}<br>
           Verify token: <code>{{ verify_token }}</code> · Obuna maydonlari: <code>messages</code>, <code>comments</code>
@@ -47,16 +54,20 @@
           <label for="{{ f.key }}">{{ f.label }}</label>
           <input type="password" id="{{ f.key }}" name="{{ f.key }}" autocomplete="off"
                  placeholder="{{ "Saqlangan: " ~ f.masked ~ " (o'zgartirish uchun yangisini kiriting)" if f.masked else "Kiritilmagan" }}">
-          {% if f.masked %}<label class="check" style="font-weight:400"><input type="checkbox" name="{{ f.key }}__clear" value="1"> O'chirish</label>{% endif %}
+          {% if f.masked %}<label class="check"><input type="checkbox" name="{{ f.key }}__clear" value="1"> O'chirish</label>{% endif %}
         {% else %}
           <label for="{{ f.key }}">{{ f.label }}</label>
           <input type="text" id="{{ f.key }}" name="{{ f.key }}" value="{{ f.value }}">
         {% endif %}
         {% if f.help %}<div class="help">{{ f.help }}</div>{% endif %}
       {% endfor %}
-    </div>
+    </section>
   {% endfor %}
-    <div class="sticky"><button type="submit">💾 Saqlash</button></div>
+  </div>
+    <div class="save-bar">
+      <p class="muted">Maxfiy maydon bo‘sh qolsa, saqlangan qiymat o‘zgarmaydi.</p>
+      <button type="submit">Saqlash</button>
+    </div>
   </form>
 </main>
 {% endblock %}

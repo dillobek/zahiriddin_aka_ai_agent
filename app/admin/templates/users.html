@@ -1,17 +1,22 @@
 {% extends "base.html" %}
+{% block title %}Foydalanuvchilar{% endblock %}
 {% block body %}
 {% include "_header.html" %}
-<main>
-  {% if msg %}<div class="msg {{ 'ok' if ok else 'err' }}">{{ msg }}</div>{% endif %}
+<main class="shell">
+  <div class="page-heading">
+    <h1>Foydalanuvchilar</h1>
+    <p class="muted">Telegram botga kirish so‘rovlari va foydalanuvchi ruxsatlarini boshqaring.</p>
+  </div>
+  {% if msg %}<div class="msg {{ 'ok' if ok else 'err' }}" role="status">{{ msg }}</div>{% endif %}
 
   <div class="card">
-    <h2>➕ Ruxsat berish</h2>
+    <h2>Ruxsat berish</h2>
     <form method="post" action="/users/add" class="row">
       <div><label for="tg_id">Telegram ID</label><input type="text" id="tg_id" name="tg_id" placeholder="123456789" required></div>
       <div><label for="role">Rol</label>
         <select id="role" name="role">{% for k, v in role_names.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
       <div><label for="note">Izoh</label><input type="text" id="note" name="note" placeholder="masalan: SMM menejer"></div>
-      <div style="flex:0"><button type="submit">Qo'shish</button></div>
+      <div><button type="submit">Qo'shish</button></div>
     </form>
     <div class="help">
       Foydalanuvchi botga /start yozsa, so'rovi shu ro'yxatda paydo bo'ladi (adminlarga botda ham xabar keladi).
@@ -21,7 +26,8 @@
   </div>
 
   <div class="card">
-    <h2>👥 Foydalanuvchilar</h2>
+    <h2 id="user-list">Foydalanuvchilar ro‘yxati</h2>
+    <div class="table-wrap" role="region" aria-labelledby="user-list" tabindex="0">
     <table>
       <tr><th>Foydalanuvchi</th><th>Holat</th><th>Rol</th><th>Qo'shilgan</th><th>Amallar</th></tr>
       {% for id in owners %}
@@ -33,14 +39,14 @@
       {% for u in rows if u.tg_id not in owners %}
       <tr>
         <td>
-          <b>{{ u.full_name or u.tg_id }}</b>{% if u.username %} <a href="https://t.me/{{ u.username }}" target="_blank">@{{ u.username }}</a>{% endif %}
+          <b>{{ u.full_name or u.tg_id }}</b>{% if u.username %} <a href="https://t.me/{{ u.username }}" target="_blank" rel="noopener">@{{ u.username }}</a>{% endif %}
           <div class="help">ID: {{ u.tg_id }}{% if u.note %} · {{ u.note }}{% endif %}</div>
         </td>
         <td class="status-{{ u.status }}">{{ status_names[u.status] }}</td>
         <td>
           {% if u.status == 'active' %}
           <form method="post" action="/users/{{ u.tg_id }}/role">
-            <select name="role" onchange="this.form.submit()">
+            <select name="role" aria-label="{{ u.full_name or u.tg_id }} roli" onchange="this.form.submit()">
               {% for k, v in role_names.items() %}<option value="{{ k }}" {% if u.role == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
             </select>
           </form>
@@ -51,16 +57,16 @@
           {% if u.status != 'active' %}
           <form method="post" action="/users/{{ u.tg_id }}/grant">
             <input type="hidden" name="role" value="user">
-            <button class="okbtn">✅ Ruxsat berish</button>
+            <button class="okbtn">Ruxsat berish</button>
           </form>
           {% endif %}
           {% if u.status == 'active' %}
-          <form method="post" action="/users/{{ u.tg_id }}/revoke"><button class="danger">⛔ Ruxsatni olish</button></form>
+          <form method="post" action="/users/{{ u.tg_id }}/revoke"><button class="danger">Ruxsatni olish</button></form>
           {% elif u.status == 'pending' %}
           <form method="post" action="/users/{{ u.tg_id }}/revoke"><button class="danger">Rad etish</button></form>
           {% endif %}
           <form method="post" action="/users/{{ u.tg_id }}/delete" onsubmit="return confirm('Ro\'yxatdan o\'chirilsinmi?')">
-            <button class="secondary">🗑</button>
+            <button class="secondary">O‘chirish</button>
           </form>
         </td>
       </tr>
@@ -68,6 +74,7 @@
       {% if not owners %}<tr><td colspan="5" class="muted">Hali foydalanuvchi yo'q.</td></tr>{% endif %}
       {% endfor %}
     </table>
+    </div>
   </div>
 </main>
 {% endblock %}
