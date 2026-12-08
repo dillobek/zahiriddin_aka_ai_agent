@@ -1,7 +1,7 @@
 from anthropic import AsyncAnthropic
 
 from app import settings_store as settings
-from app.ai import ConfigError, claude_cli
+from app.ai import ConfigError
 
 _client: AsyncAnthropic | None = None
 _client_key: str | None = None
@@ -18,13 +18,7 @@ def _get_client() -> AsyncAnthropic:
     return _client
 
 
-def uses_subscription() -> bool:
-    return settings.get("claude_backend") != "api"
-
-
 async def ask(system: str, messages: list[dict], max_tokens: int | None = None) -> str:
-    if uses_subscription():
-        return await claude_cli.ask(system, messages)
     client = _get_client()
     if max_tokens is None:
         try:
