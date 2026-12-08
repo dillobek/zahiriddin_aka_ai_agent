@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block body %}
+{% include "_header.html" %}
+<main>
+  {% if msg %}<div class="msg {{ 'ok' if ok else 'err' }}">{{ msg }}</div>{% endif %}
+  {% if not bot_running and bot_error %}<div class="msg err">🔴 {{ bot_error }}</div>{% endif %}
+
+  <div class="card">
+    <h2>ℹ️ Qanday ishlaydi</h2>
+    <div class="muted">
+      Bu panel faqat ulanishlar uchun. Agentlar bilan ishlash, sekretarni yoqish/o'chirish va kontent joylash —
+      Telegram bot orqali. Maxfiy maydonlarni bo'sh qoldirsangiz, eski qiymat saqlanib qoladi.
+    </div>
+  </div>
+
+  <form method="post" action="/save" id="settings">
+  {% for group, fields in groups %}
+    <div class="card">
+      <h2>{{ group }}
+        {% if group == 'Telegram bot' %}<span><button class="secondary" formaction="/bot/restart">Qayta ishga tushirish</button> <button class="secondary" formaction="/test/bot">Tekshirish</button></span>{% endif %}
+        {% if group.startswith('Claude') %}<button class="secondary" formaction="/test/claude">Tekshirish</button>{% endif %}
+        {% if group.startswith('OpenAI') %}<button class="secondary" formaction="/test/openai">Tekshirish</button>{% endif %}
+        {% if group == 'Instagram' %}<button class="secondary" formaction="/test/instagram">Tekshirish</button>{% endif %}
+        {% if group == 'Telegram kanal' %}<button class="secondary" formaction="/test/telegram">Tekshirish</button>{% endif %}
+      </h2>
+
+      {% if group == 'Instagram' %}
+        <div class="help">
+          Meta App → Webhooks (Instagram) uchun:<br>
+          Callback URL: {% if webhook_url %}<code>{{ webhook_url }}</code>{% else %}<b>.env da PUBLIC_BASE_URL ni kiriting</b>{% endif %}<br>
+          Verify token: <code>{{ verify_token }}</code> · Obuna maydonlari: <code>messages</code>, <code>comments</code>
+        </div>
+      {% endif %}
+
+      {% for f in fields %}
+        {% if f.type == 'bool' %}
+          <label class="check"><input type="checkbox" name="{{ f.key }}" value="1" {% if f.value in ('1','true','on') %}checked{% endif %}> {{ f.label }}</label>
+        {% elif f.type == 'select' %}
+          <label for="{{ f.key }}">{{ f.label }}</label>
+          <select id="{{ f.key }}" name="{{ f.key }}">
+            {% for val, name in f.options %}<option value="{{ val }}" {% if f.value == val %}selected{% endif %}>{{ name }}</option>{% endfor %}
+          </select>
+        {% elif f.type == 'textarea' %}
+          <label for="{{ f.key }}">{{ f.label }}</label>
+          <textarea id="{{ f.key }}" name="{{ f.key }}">{{ f.value }}</textarea>
+        {% elif f.secret %}
+          <label for="{{ f.key }}">{{ f.label }}</label>
+          <input type="password" id="{{ f.key }}" name="{{ f.key }}" autocomplete="off"
+                 placeholder="{{ "Saqlangan: " ~ f.masked ~ " (o'zgartirish uchun yangisini kiriting)" if f.masked else "Kiritilmagan" }}">
+          {% if f.masked %}<label class="check" style="font-weight:400"><input type="checkbox" name="{{ f.key }}__clear" value="1"> O'chirish</label>{% endif %}
+        {% else %}
+          <label for="{{ f.key }}">{{ f.label }}</label>
+          <input type="text" id="{{ f.key }}" name="{{ f.key }}" value="{{ f.value }}">
+        {% endif %}
+        {% if f.help %}<div class="help">{{ f.help }}</div>{% endif %}
+      {% endfor %}
+    </div>
+  {% endfor %}
+    <div class="sticky"><button type="submit">💾 Saqlash</button></div>
+  </form>
+</main>
+{% endblock %}

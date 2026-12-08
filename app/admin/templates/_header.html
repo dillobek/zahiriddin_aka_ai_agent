@@ -1,0 +1,11 @@
+<header>
+  <nav>
+    <b>🤖 AI Agent</b>
+    <a href="/" class="{{ 'active' if page == 'settings' }}">Ulanishlar</a>
+    <a href="/users" class="{{ 'active' if page == 'users' }}">Foydalanuvchilar{% if pending_count %} <span class="badge">{{ pending_count }}</span>{% endif %}</a>
+  </nav>
+  <span>
+    {% if bot_running %}🟢 <a href="https://t.me/{{ bot_username }}" target="_blank">@{{ bot_username }}</a>{% else %}🔴 Bot ishlamayapti{% endif %}
+    · <a href="/logout">Chiqish</a>
+  </span>
+</header>

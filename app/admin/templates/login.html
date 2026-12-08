@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<main style="max-width:380px; margin-top:12vh;">
+  <div class="card">
+    <h2>🔐 Admin panelga kirish</h2>
+    {% if no_password %}
+      <div class="msg err">.env faylida ADMIN_PANEL_PASSWORD o'rnatilmagan.</div>
+    {% endif %}
+    {% if error %}<div class="msg err">{{ error }}</div>{% endif %}
+    <form method="post" action="/login">
+      <label for="password">Parol</label>
+      <input type="password" id="password" name="password" autofocus>
+      <p><button type="submit">Kirish</button></p>
+    </form>
+  </div>
+</main>
+{% endblock %}
