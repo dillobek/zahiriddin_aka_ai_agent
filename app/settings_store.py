@@ -21,10 +21,15 @@ FIELDS: list[dict] = [
     {"key": "bot_token", "label": "Telegram bot tokeni (@BotFather)", "group": "Telegram bot", "secret": True, "env": "BOT_TOKEN",
      "help": "Saqlanganda token tekshiriladi va bot yangi token bilan qayta ishga tushadi"},
     # Claude
-    {"key": "anthropic_api_key", "label": "Anthropic API kaliti", "group": "Claude (agentlar)", "secret": True, "env": "ANTHROPIC_API_KEY"},
-    {"key": "claude_model", "label": "Claude modeli", "group": "Claude (agentlar)", "default": "claude-sonnet-5-5",
+    {"key": "claude_backend", "label": "Claude'ga ulanish usuli", "group": "Claude (agentlar)", "type": "select",
+     "default": "subscription",
+     "options": [("subscription", "Pro/Max obuna (Claude bilan kirish)"), ("api", "API kaliti")]},
+    {"key": "claude_cli_model", "label": "Model (obuna rejimi)", "group": "Claude (agentlar)", "default": "sonnet",
+     "help": "sonnet (tez, limitni kam sarflaydi) yoki opus (eng kuchli)"},
+    {"key": "anthropic_api_key", "label": "Anthropic API kaliti (API rejimi)", "group": "Claude (agentlar)", "secret": True, "env": "ANTHROPIC_API_KEY"},
+    {"key": "claude_model", "label": "Model (API rejimi)", "group": "Claude (agentlar)", "default": "claude-sonnet-5-5",
      "help": "Masalan: claude-sonnet-5-5 (tez) yoki claude-opus-5-5 (eng kuchli)"},
-    {"key": "claude_max_tokens", "label": "Maks. javob uzunligi (token)", "group": "Claude (agentlar)", "default": "4096"},
+    {"key": "claude_max_tokens", "label": "Maks. javob uzunligi (token, API rejimi)", "group": "Claude (agentlar)", "default": "4096"},
     # OpenAI
     {"key": "openai_api_key", "label": "OpenAI API kaliti", "group": "OpenAI (sekretar)", "secret": True, "env": "OPENAI_API_KEY"},
     {"key": "openai_model", "label": "OpenAI modeli", "group": "OpenAI (sekretar)", "default": "gpt-4.1-mini"},

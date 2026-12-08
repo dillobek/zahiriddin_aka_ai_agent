@@ -24,7 +24,7 @@
         </div>
         <div class="card-actions">
           {% if group == 'Telegram bot' %}<button class="secondary" formaction="/bot/restart">Qayta ishga tushirish</button> <button class="secondary" formaction="/test/bot">Tekshirish</button>{% endif %}
-          {% if group.startswith('Claude') %}<button class="secondary" formaction="/test/claude">Tekshirish</button>{% endif %}
+          {% if group.startswith('Claude') %}<button class="secondary" formaction="/claude/login">Claude bilan kirish</button> <button class="secondary" formaction="/test/claude">Tekshirish</button>{% endif %}
           {% if group.startswith('OpenAI') %}<button class="secondary" formaction="/test/openai">Tekshirish</button>{% endif %}
           {% if group == 'Instagram' %}<button class="secondary" formaction="/test/instagram">Tekshirish</button>{% endif %}
           {% if group == 'Telegram kanal' %}<button class="secondary" formaction="/test/telegram">Tekshirish</button>{% endif %}
@@ -32,11 +32,13 @@
       </div>
 
       {% if group.startswith('Claude') %}
-        <p class="help webhook" id="claude-api-help">
-          Claude agentlarini ulash uchun Claude Console’da API kaliti yarating,
-          quyidagi maydonga kiriting va «Tekshirish»ni bosing.
-          <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">Claude Console’da API kalitlari</a>
-        </p>
+        <div class="help webhook" id="claude-help">
+          <b>Pro/Max obuna:</b> Claude Code {% if claude_cli_found %}o'rnatilgan ✓{% else %}o'rnatilmagan — PowerShell'da: <code>irm https://claude.ai/install.ps1 | iex</code>{% endif %}.
+          «Claude bilan kirish» shu kompyuterda brauzerda claude.ai kirish sahifasini ochadi; kirgach «Tekshirish»ni bosing.
+          Server boshqa kompyuterda bo'lsa, o'sha yerda terminalda <code>claude auth login</code> ni bajaring.
+          Obuna faqat o'zingiz uchun — botdan boshqa odamlar ham foydalansa, API rejimini tanlang.<br>
+          <b>API kaliti:</b> <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">Claude Console’da API kalitlari</a>
+        </div>
       {% endif %}
 
       {% if group == 'Instagram' %}

@@ -12,7 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app import settings_store as settings
 from app import users
-from app.ai import claude_client, openai_client
+from app.ai import claude_cli, claude_client, openai_client
 from app.bot.manager import BotManager, check_token
 from app.bot.setup import notify_access
 from app.config import ADMIN_IDS, ADMIN_PANEL_PASSWORD, POSTS_MEDIA_DIR, PUBLIC_BASE_URL, SECRET_KEY
@@ -95,7 +95,21 @@ def create_app(manager: BotManager) -> FastAPI:
             request, page="settings", groups=groups,
             webhook_url=f"{PUBLIC_BASE_URL}/webhooks/instagram" if PUBLIC_BASE_URL else None,
             verify_token=settings.get("ig_verify_token"),
+            claude_cli_found=bool(claude_cli.executable()),
         ))
+
+    @app.post("/claude/login")
+    async def claude_login(request: Request):
+        if not _authed(request):
+            return RedirectResponse("/login", status_code=303)
+        ok, msg = await _save_and_apply(await request.form())
+        if not ok:
+            return _redirect("/", msg, ok=False)
+        try:
+            info = claude_cli.open_login()
+        except Exception as e:
+            return _redirect("/", f"Claude login: {e}", ok=False)
+        return _redirect("/", f"{info} Keyin «Tekshirish» ni bosing.")
 
     async def _save_and_apply(form) -> tuple[bool, str]:
         error, token_changed = await _save_form(form)
