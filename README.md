@@ -51,6 +51,24 @@ python run.py
 6. Admin panel: http://localhost:8000 → avval **Telegram bot tokeni**ni kiriting (saqlanganda tekshiriladi va bot darhol ishga tushadi), so'ng Claude, OpenAI, Instagram, Telegram kanal ulanishlarini kiriting va «Tekshirish» bosing.
 7. Telegram botga `/start` yozing.
 
+## Claude'ni Pro/Max obuna orqali ulash
+
+API kalit o'rniga Claude obunangizdan foydalanish mumkin (standart rejim). Bunda rasmiy **Claude Code CLI** ishlatiladi:
+
+1. Node.js o'rnatilgan bo'lsin, so'ng:
+   ```powershell
+   npm install -g @anthropic-ai/claude-code
+   ```
+2. Admin panel → «Claude (agentlar)» → ulanish usuli: **Pro/Max obuna** → **Claude bilan kirish**.
+   Brauzerda claude.ai kirish sahifasi ochiladi (Google auth kabi) — akkauntingiz bilan kiring.
+   (Server boshqa kompyuterda bo'lsa, o'sha yerda `claude auth login` buyrug'ini bajaring.)
+3. «Tekshirish» bosing.
+
+Eslatmalar:
+- Javoblar obunangiz limitidan sarflanadi (claude.ai dagi bilan umumiy). Limit tugasa, bot buni xabar qiladi.
+- Obuna — shaxsiy foydalanish uchun. Botdan boshqa odamlar (jamoa, mijozlar) foydalansa, Anthropic shartlariga ko'ra **API rejimi**ni tanlang.
+- Model: `sonnet` yoki `opus`.
+
 ## Foydalanuvchilar va ruxsatlar
 
 - `.env` dagi `ADMIN_IDS` — asosiy adminlar, har doim to'liq ruxsatga ega.

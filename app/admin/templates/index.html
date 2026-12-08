@@ -24,12 +24,21 @@
         </div>
         <div class="card-actions">
           {% if group == 'Telegram bot' %}<button class="secondary" formaction="/bot/restart">Qayta ishga tushirish</button> <button class="secondary" formaction="/test/bot">Tekshirish</button>{% endif %}
-          {% if group.startswith('Claude') %}<button class="secondary" formaction="/test/claude">Tekshirish</button>{% endif %}
+          {% if group.startswith('Claude') %}<button class="secondary" formaction="/claude/login">Claude bilan kirish</button> <button class="secondary" formaction="/test/claude">Tekshirish</button>{% endif %}
           {% if group.startswith('OpenAI') %}<button class="secondary" formaction="/test/openai">Tekshirish</button>{% endif %}
           {% if group == 'Instagram' %}<button class="secondary" formaction="/test/instagram">Tekshirish</button>{% endif %}
           {% if group == 'Telegram kanal' %}<button class="secondary" formaction="/test/telegram">Tekshirish</button>{% endif %}
         </div>
       </div>
+
+      {% if group.startswith('Claude') %}
+        <div class="help webhook">
+          Claude Code: {% if claude_cli_found %}<b>o'rnatilgan</b>{% else %}<b>o'rnatilmagan</b> — buyruq: <code>npm install -g @anthropic-ai/claude-code</code>{% endif %}<br>
+          «Claude bilan kirish» shu kompyuterda brauzerda claude.ai kirish sahifasini ochadi. Server boshqa joyda bo'lsa,
+          o'sha serverda terminalda <code>claude auth login</code> buyrug'ini bajaring.<br>
+          Obuna faqat o'zingiz uchun: botdan boshqa odamlar ham foydalansa, API rejimini tanlang.
+        </div>
+      {% endif %}
 
       {% if group == 'Instagram' %}
         <div class="help webhook">

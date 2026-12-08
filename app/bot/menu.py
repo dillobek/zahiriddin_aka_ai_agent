@@ -7,6 +7,7 @@ from aiogram.types import Message
 from app import settings_store as settings
 from app import users
 from app.agents.montage import ffmpeg_available
+from app.ai import claude_cli, claude_client
 from app.agents.registry import AGENTS, BUTTON_TO_AGENT
 from app.bot.common import (BTN_MENU, BTN_STATUS, AgentChat, admin_router, agent_menu,
                             main_menu)
@@ -55,7 +56,9 @@ async def status(message: Message):
     s = settings
     lines = [
         "⚙️ Ulanishlar holati\n",
-        f"{_mark(s.is_set('anthropic_api_key'))} Claude — model: {s.get('claude_model')}",
+        (f"{_mark(bool(claude_cli.executable()))} Claude — Pro obuna (Claude Code), model: {s.get('claude_cli_model')}"
+         if claude_client.uses_subscription()
+         else f"{_mark(s.is_set('anthropic_api_key'))} Claude — API, model: {s.get('claude_model')}"),
         f"{_mark(s.is_set('openai_api_key'))} OpenAI (sekretar) — model: {s.get('openai_model')}",
         f"{_mark(s.is_set('ig_user_id') and s.is_set('ig_access_token'))} Instagram",
         f"{_mark(s.is_set('tg_channel_id'))} Telegram kanal: {s.get('tg_channel_id') or '—'}",
