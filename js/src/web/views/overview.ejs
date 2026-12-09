@@ -1,0 +1,115 @@
+<%- include("partials/head") %>
+
+<section class="kpi-grid" aria-label="Asosiy ko'rsatkichlar">
+  <a class="kpi" href="/posts">
+    <span class="kpi-label"><%- icon("clock", 16) %> Navbatdagi postlar</span>
+    <span class="kpi-value"><%= kpis.scheduled %></span>
+    <span class="kpi-sub">Rejalashtirilgan va joylanayotgan</span>
+  </a>
+  <a class="kpi" href="/posts?tab=history">
+    <span class="kpi-label"><%- icon("send", 16) %> Joylangan · 7 kun</span>
+    <span class="kpi-value"><%= kpis.publishedWeek %></span>
+    <span class="kpi-sub">
+      <% if (kpis.failedWeek) { %><span class="status-text bad"><%- icon("alert", 14) %> <%= kpis.failedWeek %> ta xato</span><% } else { %>Xatosiz<% } %>
+    </span>
+  </a>
+  <a class="kpi" href="/secretary">
+    <span class="kpi-label"><%- icon("chat", 16) %> Sekretar javoblari · bugun</span>
+    <span class="kpi-value"><%= kpis.repliesToday %></span>
+    <span class="kpi-sub">7 kunda: <%= kpis.repliesWeek %></span>
+  </a>
+  <a class="kpi" href="/agents">
+    <span class="kpi-label"><%- icon("sparkle", 16) %> Agent javoblari · 7 kun</span>
+    <span class="kpi-value"><%= kpis.agentWeek %></span>
+    <span class="kpi-sub"><%= kpis.agentUsersWeek %> ta foydalanuvchi</span>
+  </a>
+</section>
+
+<section class="grid-2-1">
+  <article class="card chart-card" data-chart="secretary">
+    <header class="card-head">
+      <div>
+        <h2>Sekretar javoblari</h2>
+        <p class="muted">Oxirgi 14 kun, platformalar bo'yicha</p>
+      </div>
+      <button type="button" class="btn ghost sm" data-table-toggle aria-pressed="false"><%- icon("table", 16) %>Jadval</button>
+    </header>
+    <div class="legend" data-legend></div>
+    <div class="chart" data-plot role="img" aria-label="Sekretar javoblari, oxirgi 14 kun, platformalar bo'yicha ustunli diagramma"></div>
+    <div class="chart-table" data-table hidden></div>
+  </article>
+
+  <article class="card chart-card" data-chart="agents">
+    <header class="card-head">
+      <div>
+        <h2>Agent javoblari</h2>
+        <p class="muted">Oxirgi 14 kun</p>
+      </div>
+      <button type="button" class="btn ghost sm" data-table-toggle aria-pressed="false"><%- icon("table", 16) %>Jadval</button>
+    </header>
+    <div class="chart" data-plot role="img" aria-label="Agent javoblari, oxirgi 14 kun, ustunli diagramma"></div>
+    <div class="chart-table" data-table hidden></div>
+  </article>
+</section>
+<script type="application/json" id="chart-data"><%- JSON.stringify(charts).replace(/</g, "\\u003c") %></script>
+
+<section class="grid-3">
+  <article class="card">
+    <header class="card-head">
+      <h2>Ulanishlar</h2>
+      <a class="link" href="/settings">Sozlash</a>
+    </header>
+    <ul class="status-list">
+      <% for (const c of connections) { %>
+        <li>
+          <span class="status-icon <%= c.ok ? 'good' : 'bad' %>" title="<%= c.ok ? 'Ishlayapti' : 'Sozlanmagan' %>"><%- icon(c.ok ? "check" : "x", 14) %></span>
+          <span class="status-name"><%= c.name %></span>
+          <span class="status-detail muted"><%= c.detail %></span>
+        </li>
+      <% } %>
+    </ul>
+  </article>
+
+  <article class="card">
+    <header class="card-head">
+      <h2>Yaqin postlar</h2>
+      <a class="link" href="/posts">Hammasi</a>
+    </header>
+    <% if (!upcoming.length) { %>
+      <div class="empty-mini"><%- icon("calendar", 24) %><p>Navbat bo'sh</p><a class="btn sm" href="/posts#new"><%- icon("plus", 16) %>Post qo'shish</a></div>
+    <% } else { %>
+      <ul class="post-mini">
+        <% for (const p of upcoming) { %>
+          <li>
+            <span class="post-mini-icon"><%- icon(p.media_type === 'video' ? 'video' : p.media_type === 'photo' ? 'image' : 'text', 16) %></span>
+            <div>
+              <div class="post-mini-text"><%= truncate((p.text || "(matnsiz)").replace(/\s+/g, " "), 60) %></div>
+              <div class="muted small"><%= fmt(p.publish_at) %> · <%= p.targets.split(",").map(t => targetNames[t]).join(", ") %></div>
+            </div>
+          </li>
+        <% } %>
+      </ul>
+    <% } %>
+  </article>
+
+  <article class="card">
+    <header class="card-head"><h2>So'nggi faollik</h2></header>
+    <% if (!events.length) { %>
+      <div class="empty-mini"><%- icon("activity", 24) %><p>Hozircha hodisa yo'q</p></div>
+    <% } else { %>
+      <ul class="timeline">
+        <% for (const e of events) { %>
+          <li class="tl-<%= e.kind %>">
+            <span class="tl-dot" aria-hidden="true"></span>
+            <div>
+              <div><%= e.message %></div>
+              <div class="muted small"><%= fmt(e.created_at) %></div>
+            </div>
+          </li>
+        <% } %>
+      </ul>
+    <% } %>
+  </article>
+</section>
+
+<%- include("partials/foot") %>

@@ -1,0 +1,81 @@
+<%- include("partials/head") %>
+
+<section class="grid-1-2">
+  <article class="card">
+    <header class="card-head"><div><h2>Ruxsat berish</h2><p class="muted">Telegram ID bo'yicha (ID ni @userinfobot dan bilish mumkin)</p></div></header>
+    <form method="post" action="/users/add" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="field"><span class="label">Telegram ID</span><input name="tg_id" inputmode="numeric" pattern="-?[0-9]+" required placeholder="123456789"></label>
+      <label class="field"><span class="label">Rol</span>
+        <select name="role"><% for (const [v, n] of Object.entries(roleNames)) { %><option value="<%= v %>" <%= v === 'user' ? 'selected' : '' %>><%= n %></option><% } %></select>
+        <span class="hint">Admin — hamma narsa (sekretar, so'rovlarni tasdiqlash). Foydalanuvchi — agentlar va kontent joylash.</span>
+      </label>
+      <label class="field"><span class="label">Izoh (ixtiyoriy)</span><input name="note" maxlength="200" placeholder="Masalan: SMM menejer"></label>
+      <div><button class="btn primary" type="submit"><%- icon("plus", 16) %>Ruxsat berish</button></div>
+    </form>
+    <div class="divider"></div>
+    <h3 class="small-title">Asosiy adminlar (.env ADMIN_IDS)</h3>
+    <% if (!owners.length) { %>
+      <p class="muted small">Kiritilmagan. .env faylida ADMIN_IDS ni to'ldiring.</p>
+    <% } else { %>
+      <div class="chips"><% for (const id of owners) { %><span class="chip static"><%- icon("shield", 14) %><span class="mono"><%= id %></span></span><% } %></div>
+    <% } %>
+  </article>
+
+  <article class="card">
+    <header class="card-head"><div><h2>Foydalanuvchilar</h2><p class="muted">Botga yozgan va ruxsat berilganlar</p></div></header>
+    <% if (!rows.length) { %>
+      <div class="empty-state"><%- icon("users", 32) %><h3>Hozircha hech kim yo'q</h3><p class="muted">Ruxsatsiz odam botga yozsa, so'rovi shu yerda paydo bo'ladi.</p></div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Foydalanuvchi</th><th>Holat</th><th>Rol</th><th>Sana</th><th class="right">Amal</th></tr></thead>
+          <tbody>
+            <% for (const u of rows) { %>
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <span class="avatar" aria-hidden="true"><%= (u.full_name || '?').trim().charAt(0).toUpperCase() || '?' %></span>
+                    <div>
+                      <div><%= u.full_name || '—' %><% if (u.username) { %> <span class="muted">@<%= u.username %></span><% } %></div>
+                      <div class="muted small mono"><%= u.tg_id %><% if (u.note) { %> · <%= u.note %><% } %></div>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="badge u-<%= u.status %>"><%= statusNames[u.status] %></span></td>
+                <td>
+                  <% if (u.status === 'active') { %>
+                    <form method="post" action="/users/<%= u.tg_id %>/role" class="inline" data-autosubmit>
+                      <input type="hidden" name="_csrf" value="<%= csrf %>">
+                      <select name="role" class="sm" aria-label="Rol"><% for (const [v, n] of Object.entries(roleNames)) { %><option value="<%= v %>" <%= u.role === v ? 'selected' : '' %>><%= n %></option><% } %></select>
+                    </form>
+                  <% } else { %><span class="muted"><%= roleNames[u.role] %></span><% } %>
+                </td>
+                <td class="nowrap muted"><%= fmt(u.created_at) %></td>
+                <td class="right nowrap">
+                  <% if (u.status !== 'active') { %>
+                    <form method="post" action="/users/<%= u.tg_id %>/grant" class="inline">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="role" value="user">
+                      <button class="btn sm primary" type="submit"><%- icon("check", 14) %>Ruxsat</button>
+                    </form>
+                  <% } else { %>
+                    <form method="post" action="/users/<%= u.tg_id %>/revoke" class="inline" data-confirm="<%= u.full_name || u.tg_id %> dan ruxsat olinsinmi?">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>">
+                      <button class="btn sm ghost" type="submit">Ruxsatni olish</button>
+                    </form>
+                  <% } %>
+                  <form method="post" action="/users/<%= u.tg_id %>/delete" class="inline" data-confirm="<%= u.full_name || u.tg_id %> ro'yxatdan o'chirilsinmi?">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <button class="icon-btn danger" type="submit" aria-label="O'chirish" title="O'chirish"><%- icon("trash", 16) %></button>
+                  </form>
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </article>
+</section>
+
+<%- include("partials/foot") %>

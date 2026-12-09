@@ -1,0 +1,78 @@
+<%- include("partials/head") %>
+
+<form method="post" action="/settings" id="settings-form" data-backend-form>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="settings-grid">
+    <% for (const g of groups) { %>
+      <section class="card" aria-labelledby="g-<%= g.key %>">
+        <header class="card-head">
+          <div class="service-title">
+            <span class="service-mark s-<%= g.key %>"><%- icon(g.icon, 18) %></span>
+            <h2 id="g-<%= g.key %>"><%= g.title %></h2>
+          </div>
+          <div class="card-actions">
+            <% if (g.key === 'telegram_bot') { %>
+              <button class="btn ghost sm" formaction="/settings/bot/restart"><%- icon("refresh", 14) %>Qayta ishga tushirish</button>
+            <% } %>
+            <% if (g.key === 'claude') { %>
+              <button class="btn ghost sm" formaction="/settings/claude/login" data-show-if="subscription">Claude bilan kirish</button>
+            <% } %>
+            <button class="btn sm" formaction="/settings/test/<%= g.test %>"><%- icon("check", 14) %>Tekshirish</button>
+          </div>
+        </header>
+
+        <% if (g.key === 'claude') { %>
+          <div class="help-box" data-show-if="subscription">
+            <p><b>Claude akkaunti (Pro/Max obuna).</b> Claude Code: <% if (claudeCliFound) { %><span class="status-text good"><%- icon("check", 14) %> o'rnatilgan</span><% } else { %><span class="status-text bad"><%- icon("x", 14) %> o'rnatilmagan</span> — <code><%= installHint %></code><% } %></p>
+            <ol>
+              <li><b>Server uchun:</b> o'z kompyuteringizda <code>claude setup-token</code> ni bajaring, brauzerda akkauntingiz bilan kiring va chiqqan tokenni «Claude token» maydoniga kiriting.</li>
+              <li><b>Dastur shu kompyuterda ishlasa:</b> «Claude bilan kirish» brauzerda kirish sahifasini ochadi<%= hasDisplay ? '' : ' (bu serverda ekran yo\'q — token yo\'lidan foydalaning)' %>.</li>
+            </ol>
+            <p class="muted small">Obuna shaxsiy foydalanish uchun — botdan boshqa odamlar ham foydalansa, API kalitini tanlang.</p>
+          </div>
+          <div class="help-box" data-show-if="api">
+            <p><b>API kaliti:</b> <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">Claude Console → API keys</a> dan oling.</p>
+          </div>
+        <% } %>
+
+        <% if (g.key === 'instagram') { %>
+          <div class="help-box">
+            <p>Meta App → Webhooks (Instagram):</p>
+            <p>Callback URL: <% if (webhookUrl) { %><code class="copy" data-copy><%= webhookUrl %></code><% } else { %><b>.env da PUBLIC_BASE_URL ni kiriting</b><% } %></p>
+            <p>Verify token: <code class="copy" data-copy><%= verifyToken %></code> · Maydonlar: <code>messages</code>, <code>comments</code></p>
+          </div>
+        <% } %>
+
+        <div class="stack">
+          <% for (const f of g.fields) { %>
+            <div class="field"<%- f.showIf ? ` data-show-if="${f.showIf}"` : '' %>>
+              <% if (f.type === 'select') { %>
+                <label class="label" for="<%= f.key %>"><%= f.label %></label>
+                <select id="<%= f.key %>" name="<%= f.key %>"<%- f.key === 'claude_backend' ? ' data-backend-select' : '' %>>
+                  <% for (const [v, n] of f.options) { %><option value="<%= v %>" <%= f.value === v ? 'selected' : '' %>><%= n %></option><% } %>
+                </select>
+              <% } else if (f.secret) { %>
+                <label class="label" for="<%= f.key %>"><%= f.label %></label>
+                <input type="password" id="<%= f.key %>" name="<%= f.key %>" autocomplete="off" spellcheck="false"
+                       placeholder="<%= f.masked ? 'Saqlangan: ' + f.masked + ' — o\'zgartirish uchun yangisini kiriting' : 'Kiritilmagan' %>">
+                <% if (f.masked) { %>
+                  <label class="check small"><input type="checkbox" name="<%= f.key %>__clear" value="1"> O'chirish</label>
+                <% } %>
+              <% } else { %>
+                <label class="label" for="<%= f.key %>"><%= f.label %></label>
+                <input type="text" id="<%= f.key %>" name="<%= f.key %>" value="<%= f.value %>" spellcheck="false">
+              <% } %>
+              <% if (f.help) { %><span class="hint"><%= f.help %></span><% } %>
+            </div>
+          <% } %>
+        </div>
+      </section>
+    <% } %>
+  </div>
+  <div class="save-bar">
+    <p class="muted small">Maxfiy maydon bo'sh qolsa, saqlangan qiymat o'zgarmaydi. «Tekshirish» avval formani saqlaydi.</p>
+    <button class="btn primary" type="submit"><%- icon("check", 16) %>Saqlash</button>
+  </div>
+</form>
+
+<%- include("partials/foot") %>

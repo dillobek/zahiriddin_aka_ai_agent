@@ -1,7 +1,11 @@
 """Claude Pro/Max obunasi orqali ishlash — rasmiy Claude Code CLI (headless rejim) yordamida.
 
-Login bir marta qilinadi: `claude auth login` brauzerda claude.ai kirish sahifasini ochadi
-(Google auth kabi). Shundan keyin CLI obuna limitlaridan foydalanadi, API kalit kerak emas.
+Claude akkauntiga kirishning ikki yo'li bor:
+  1. Token (server uchun): istalgan kompyuterda `claude setup-token` bajariladi, chiqqan token
+     admin panelga kiritiladi. CLI uni CLAUDE_CODE_OAUTH_TOKEN orqali oladi.
+  2. «Claude bilan kirish» (dastur shu kompyuterda ishlasa): `claude auth login` brauzerda
+     claude.ai kirish sahifasini ochadi.
+Shundan keyin CLI obuna limitlaridan foydalanadi, API kalit kerak emas.
 """
 import asyncio
 import json
@@ -20,7 +24,17 @@ WORKSPACE.mkdir(parents=True, exist_ok=True)
 TIMEOUT = 300
 _semaphore = asyncio.Semaphore(2)  # obuna limitlarini tejash uchun bir vaqtda 2 tadan ko'p emas
 
-INSTALL_HINT = "PowerShell'da: irm https://claude.ai/install.ps1 | iex"
+INSTALL_HINT = ("PowerShell'da: irm https://claude.ai/install.ps1 | iex" if sys.platform == "win32"
+                else "terminalda: curl -fsSL https://claude.ai/install.sh | bash")
+LOGIN_HINT = ("Claude akkauntiga kirilmagan. Admin panelga «Claude token» ni kiriting "
+              "(istalgan kompyuterda `claude setup-token` buyrug'i beradi) yoki «Claude bilan kirish» ni bosing.")
+
+
+def has_display() -> bool:
+    """Login sahifasini ochish uchun shu kompyuterda brauzer bormi (Linux serverlarda odatda yo'q)."""
+    if sys.platform in ("win32", "darwin"):
+        return True
+    return bool(os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY"))
 
 
 def executable() -> str | None:
@@ -67,6 +81,9 @@ def _env() -> dict:
     # API kalit bo'lsa CLI uni ishlatib yuboradi — obuna orqali ishlashi uchun olib tashlaymiz
     env.pop("ANTHROPIC_API_KEY", None)
     env.pop("ANTHROPIC_AUTH_TOKEN", None)
+    token = settings.get("claude_oauth_token")
+    if token:
+        env["CLAUDE_CODE_OAUTH_TOKEN"] = token
     return env
 
 
@@ -88,7 +105,7 @@ async def ask(system: str, messages: list[dict]) -> str:
     exe = executable()
     if not exe:
         raise ConfigError(f"Claude Code o'rnatilmagan. O'rnating: {INSTALL_HINT}, "
-                          "so'ng admin panelda «Claude bilan kirish» ni bosing.")
+                          "so'ng admin panelda Claude token kiriting yoki «Claude bilan kirish» ni bosing.")
     args = [exe, "-p", "--output-format", "json", "--max-turns", "1"]
     model = settings.get("claude_cli_model")
     if model:
@@ -115,13 +132,13 @@ async def ask(system: str, messages: list[dict]) -> str:
         detail = (err.decode("utf-8", errors="ignore") or text)[-400:]
         low = detail.lower()
         if "login" in low or "auth" in low:
-            raise ConfigError("Claude akkauntiga kirilmagan. Admin panelda «Claude bilan kirish» ni bosing.")
+            raise ConfigError(LOGIN_HINT)
         raise RuntimeError(f"Claude Code javobi tushunarsiz: {detail}")
     result = str(data.get("result", "")).strip()
     if data.get("is_error") or data.get("subtype") not in (None, "success"):
         low = result.lower()
-        if "login" in low or "auth" in low or "api key" in low:
-            raise ConfigError("Claude akkauntiga kirilmagan. Admin panelda «Claude bilan kirish» ni bosing.")
+        if "login" in low or "auth" in low or "api key" in low or "token" in low:
+            raise ConfigError(LOGIN_HINT)
         if "limit" in low:
             raise RuntimeError(f"Obuna limiti tugadi: {result}")
         raise RuntimeError(f"Claude Code xatosi: {result or data.get('subtype')}")
@@ -133,6 +150,10 @@ def open_login() -> str:
     exe = executable()
     if not exe:
         raise ConfigError(f"Claude Code o'rnatilmagan. Buyruq: {INSTALL_HINT}")
+    if not has_display():
+        raise ConfigError("Bu server ekransiz — brauzer ochib bo'lmaydi. O'zingizning kompyuteringizda "
+                          "`claude setup-token` buyrug'ini bajaring va chiqqan tokenni «Claude token» "
+                          "maydoniga kiritib saqlang.")
     if sys.platform == "win32":
         # .cmd fayl ham ishlashi uchun cmd /k orqali; oyna ochiq qoladi — natijani ko'rish mumkin
         subprocess.Popen(["cmd", "/k", exe, "auth", "login"], cwd=str(WORKSPACE), env=_env(),

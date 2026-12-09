@@ -33,10 +33,11 @@
 
       {% if group.startswith('Claude') %}
         <div class="help webhook" id="claude-help">
-          <b>Pro/Max obuna:</b> Claude Code {% if claude_cli_found %}o'rnatilgan ✓{% else %}o'rnatilmagan — PowerShell'da: <code>irm https://claude.ai/install.ps1 | iex</code>{% endif %}.
-          «Claude bilan kirish» shu kompyuterda brauzerda claude.ai kirish sahifasini ochadi; kirgach «Tekshirish»ni bosing.
-          Server boshqa kompyuterda bo'lsa, o'sha yerda terminalda <code>claude auth login</code> ni bajaring.
-          Obuna faqat o'zingiz uchun — botdan boshqa odamlar ham foydalansa, API rejimini tanlang.<br>
+          <b>Pro/Max obuna (Claude akkaunti):</b> Claude Code {% if claude_cli_found %}o'rnatilgan ✓{% else %}o'rnatilmagan — <code>{{ claude_install_hint }}</code>{% endif %}.
+          Kirishning ikki yo'li:<br>
+          1) <b>Server uchun:</b> o'z kompyuteringizda <code>claude setup-token</code> ni bajaring, brauzerda akkauntingiz bilan kiring va chiqqan tokenni «Claude token» maydoniga kiriting.<br>
+          2) <b>Dastur shu kompyuterda ishlasa:</b> «Claude bilan kirish» brauzerda claude.ai kirish sahifasini ochadi.<br>
+          Keyin «Tekshirish»ni bosing. Obuna faqat o'zingiz uchun — botdan boshqa odamlar ham foydalansa, API rejimini tanlang.<br>
           <b>API kaliti:</b> <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">Claude Console’da API kalitlari</a>
         </div>
       {% endif %}

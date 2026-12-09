@@ -1,0 +1,22 @@
+# systemd xizmati: server qayta yonganda ham dastur o'zi ishga tushadi.
+#   sudo cp deploy/ai-agent-js.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now ai-agent-js
+# Loglar: journalctl -u ai-agent-js -f
+[Unit]
+Description=AI Agent (Node.js): Telegram bot + boshqaruv paneli
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aiagent
+WorkingDirectory=/opt/ai-agent/js
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning src/index.js
+Restart=always
+RestartSec=5
+# Claude Code CLI shu yerda qidiriladi (npm -g o'rnatganda)
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+
+[Install]
+WantedBy=multi-user.target

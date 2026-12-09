@@ -1,0 +1,19 @@
+# systemd xizmati: dastur server yoqilganda o'zi ishga tushadi va to'xtab qolsa qayta yonadi.
+# O'rnatish: sudo cp deploy/ai-agent.service /etc/systemd/system/
+#            sudo systemctl daemon-reload && sudo systemctl enable --now ai-agent
+# "aiagent" — dastur ishlaydigan foydalanuvchi. Boshqa nom ishlatsangiz, uchala joyda ham o'zgartiring.
+[Unit]
+Description=AI Agent (Telegram bot + admin panel)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=aiagent
+WorkingDirectory=/home/aiagent/ai
+ExecStart=/home/aiagent/ai/.venv/bin/python run.py
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

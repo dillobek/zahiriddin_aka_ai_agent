@@ -96,6 +96,7 @@ def create_app(manager: BotManager) -> FastAPI:
             webhook_url=f"{PUBLIC_BASE_URL}/webhooks/instagram" if PUBLIC_BASE_URL else None,
             verify_token=settings.get("ig_verify_token"),
             claude_cli_found=bool(claude_cli.executable()),
+            claude_install_hint=claude_cli.INSTALL_HINT,
         ))
 
     @app.post("/claude/login")
@@ -105,10 +106,11 @@ def create_app(manager: BotManager) -> FastAPI:
         ok, msg = await _save_and_apply(await request.form())
         if not ok:
             return _redirect("/", msg, ok=False)
+        # «Claude bilan kirish» bosildimi — demak obuna (akkaunt) orqali ulanmoqchi
         if not claude_client.uses_subscription():
-            return _redirect("/", "Ulanish usuli «API kaliti» tanlangan — login kerak emas. Anthropic API kalitini "
-                                  "kiriting va «Tekshirish» ni bosing. Obuna orqali ulanish uchun usulni "
-                                  "«Pro/Max obuna» ga o'zgartiring.", ok=False)
+            await settings.set("claude_backend", "subscription")
+        if settings.get("claude_oauth_token"):
+            return _redirect("/", "Claude token saqlangan — login shart emas. «Tekshirish» ni bosing.")
         try:
             info = claude_cli.open_login()
         except Exception as e:

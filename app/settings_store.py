@@ -24,6 +24,10 @@ FIELDS: list[dict] = [
     {"key": "claude_backend", "label": "Claude'ga ulanish usuli", "group": "Claude (agentlar)", "type": "select",
      "default": "subscription",
      "options": [("subscription", "Pro/Max obuna (Claude bilan kirish)"), ("api", "API kaliti")]},
+    {"key": "claude_oauth_token", "label": "Claude token (obuna rejimi, server uchun)", "group": "Claude (agentlar)",
+     "secret": True, "env": "CLAUDE_CODE_OAUTH_TOKEN",
+     "help": "O'z kompyuteringizda `claude setup-token` ni bajaring, brauzerda Claude akkauntingiz bilan "
+             "kiring va chiqqan sk-ant-oat... tokenni shu yerga kiriting. Taxminan 1 yil amal qiladi"},
     {"key": "claude_cli_model", "label": "Model (obuna rejimi)", "group": "Claude (agentlar)", "default": "sonnet",
      "help": "sonnet (tez, limitni kam sarflaydi) yoki opus (eng kuchli)"},
     {"key": "anthropic_api_key", "label": "Anthropic API kaliti (API rejimi)", "group": "Claude (agentlar)", "secret": True, "env": "ANTHROPIC_API_KEY"},

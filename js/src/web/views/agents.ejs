@@ -1,0 +1,60 @@
+<%- include("partials/head") %>
+
+<div class="alert info" role="status"><%- icon("sparkle", 18) %><span>Agentlar <b><%= backend %></b> orqali ishlaydi. Ulanishni <a href="/settings">Ulanishlar</a> bo'limida o'zgartirish mumkin.</span></div>
+
+<section class="agent-grid">
+  <% for (const a of agents) { const s = stats[a.key] || {}; %>
+    <article class="card agent-card">
+      <div class="agent-emoji" aria-hidden="true"><%= a.emoji %></div>
+      <h2><%= a.title %></h2>
+      <p class="muted"><%= a.description %></p>
+      <dl class="agent-stats">
+        <div><dt>7 kun</dt><dd><%= week[a.key] || 0 %></dd></div>
+        <div><dt>Javob</dt><dd><%= s.n || 0 %></dd></div>
+        <div><dt>Foydalanuvchi</dt><dd><%= s.u || 0 %></dd></div>
+      </dl>
+      <p class="muted small">Oxirgi: <%= s.last ? fmt(s.last) : '—' %></p>
+      <details class="prompt">
+        <summary>Ko'rsatma (system prompt)</summary>
+        <pre><%= a.system %></pre>
+      </details>
+    </article>
+  <% } %>
+</section>
+
+<section class="card">
+  <header class="card-head">
+    <div><h2>Algoritm</h2><p class="muted">Har javob ostidagi tugmalar natijani keyingi bosqichga uzatadi</p></div>
+  </header>
+  <ol class="flow">
+    <li><span class="flow-step">💡 Maslahatchi</span><span class="muted small">strategiya, g'oya</span></li>
+    <li><span class="flow-step">🎬 Ssenarist</span><span class="muted small">video ssenariy</span></li>
+    <li><span class="flow-step">✍️ Yozuvchi / 🎞 Montajchi</span><span class="muted small">caption, montaj</span></li>
+    <li><span class="flow-step">📤 Kontent joylovchi</span><span class="muted small">Telegram, Instagram</span></li>
+  </ol>
+</section>
+
+<article class="card">
+  <header class="card-head"><div><h2>Oxirgi so'rovlar</h2><p class="muted">Foydalanuvchilar agentlarga yozgan xabarlar</p></div></header>
+  <% if (!recent.length) { %>
+    <div class="empty-state"><%- icon("sparkle", 32) %><h3>Hozircha so'rov yo'q</h3><p class="muted">Telegram botda agentni tanlab yozing.</p></div>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Agent</th><th>Foydalanuvchi</th><th>Xabar</th><th>Vaqt</th></tr></thead>
+        <tbody>
+          <% for (const r of recent) { const a = agents.find(x => x.key === r.agent); %>
+            <tr>
+              <td class="nowrap"><%= a ? a.emoji + ' ' + a.title : r.agent %></td>
+              <td class="nowrap"><%= r.userName %></td>
+              <td class="muted"><%= truncate(r.content.replace(/\s+/g, " "), 100) %></td>
+              <td class="nowrap muted"><%= fmt(r.created_at) %></td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</article>
+
+<%- include("partials/foot") %>

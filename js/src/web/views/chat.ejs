@@ -1,0 +1,19 @@
+<%- include("partials/head") %>
+<article class="card chat-view">
+  <header class="card-head">
+    <div>
+      <h2><%= platformName %></h2>
+      <p class="muted mono small"><%= chat %></p>
+    </div>
+    <a class="btn ghost sm" href="/secretary">Orqaga</a>
+  </header>
+  <div class="chat-log">
+    <% for (const m of messages) { %>
+      <div class="bubble <%= m.role === 'assistant' ? 'out' : 'in' %>">
+        <div><%= m.role === 'user' ? m.content.replace(/^\[[^\]]*\]:\s*/, "") : m.content %></div>
+        <div class="bubble-meta"><%= m.role === 'assistant' ? 'Sekretar' : 'Mijoz' %> · <%= fmt(m.created_at) %></div>
+      </div>
+    <% } %>
+  </div>
+</article>
+<%- include("partials/foot") %>

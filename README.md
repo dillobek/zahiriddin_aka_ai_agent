@@ -55,15 +55,20 @@ python run.py
 
 API kalit o'rniga Claude obunangizdan foydalanish mumkin (standart rejim). Bunda rasmiy **Claude Code CLI** ishlatiladi:
 
-1. Claude Code'ni rasmiy o'rnatuvchi bilan o'rnating (Node.js shart emas):
+1. Dastur ishlaydigan kompyuterga Claude Code'ni rasmiy o'rnatuvchi bilan o'rnating (Node.js shart emas):
    ```powershell
-   irm https://claude.ai/install.ps1 | iex
+   irm https://claude.ai/install.ps1 | iex          # Windows
    ```
-   (npm orqali o'rnatish Node.js 22+ talab qiladi.)
-2. Admin panel → «Claude (agentlar)» → ulanish usuli: **Pro/Max obuna** → **Claude bilan kirish**.
-   Brauzerda claude.ai kirish sahifasi ochiladi (Google auth kabi) — akkauntingiz bilan kiring.
-   (Server boshqa kompyuterda bo'lsa, o'sha yerda `claude auth login` buyrug'ini bajaring.)
+   ```bash
+   curl -fsSL https://claude.ai/install.sh | bash   # Linux server
+   ```
+2. Admin panel → «Claude (agentlar)» → ulanish usuli: **Pro/Max obuna**, so'ng akkauntga kiring:
+   - **Server (ekransiz) uchun — token:** o'z kompyuteringizda `claude setup-token` ni bajaring, brauzerda
+     akkauntingiz bilan kiring va chiqqan `sk-ant-oat01-...` tokenni **«Claude token»** maydoniga kiritib saqlang.
+   - **Dastur shu kompyuterda ishlasa:** **«Claude bilan kirish»** ni bosing — brauzerda claude.ai kirish sahifasi ochiladi.
 3. «Tekshirish» bosing.
+
+Serverga to'liq o'rnatish: [DEPLOY.md](DEPLOY.md).
 
 Eslatmalar:
 - Javoblar obunangiz limitidan sarflanadi (claude.ai dagi bilan umumiy).

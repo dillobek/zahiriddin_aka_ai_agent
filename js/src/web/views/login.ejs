@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kirish · AI Agent</title>
+  <script src="/static/theme.js?v=<%= v %>"></script>
+  <link rel="stylesheet" href="/static/app.css?v=<%= v %>">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <div class="auth-brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="40" height="40"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M9 22 16 8l7 14M11.5 17h9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <h1>AI Agent</h1>
+      <p class="muted">Boshqaruv paneliga kirish</p>
+    </div>
+    <% if (noPassword) { %>
+      <div class="alert err" role="alert">.env faylida <code>ADMIN_PANEL_PASSWORD</code> o'rnatilmagan — kirish o'chirilgan. Parolni kiriting va dasturni qayta ishga tushiring.</div>
+    <% } %>
+    <% if (error) { %><div class="alert err" role="alert"><%= error %></div><% } %>
+    <form method="post" action="/login" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="field">
+        <span class="label">Parol</span>
+        <input type="password" name="password" autocomplete="current-password" required autofocus <%= noPassword ? 'disabled' : '' %>>
+      </label>
+      <button class="btn primary block" type="submit" <%= noPassword ? 'disabled' : '' %>>Kirish</button>
+    </form>
+  </main>
+</body>
+</html>

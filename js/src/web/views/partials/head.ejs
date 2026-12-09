@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · AI Agent</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23059669'/><path d='M9 22 16 8l7 14' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <script src="/static/theme.js?v=<%= v %>"></script>
+  <link rel="stylesheet" href="/static/app.css?v=<%= v %>">
+</head>
+<body>
+<%
+  const nav = [
+    { href: "/", label: "Bosh sahifa", icon: "home" },
+    { href: "/posts", label: "Kontent", icon: "calendar" },
+    { href: "/secretary", label: "Sekretar", icon: "chat" },
+    { href: "/agents", label: "Agentlar", icon: "sparkle" },
+    { href: "/users", label: "Foydalanuvchilar", icon: "users", badge: pendingCount },
+    { href: "/settings", label: "Ulanishlar", icon: "plug" },
+  ];
+  const active = (href) => href === "/" ? path === "/" : path.startsWith(href);
+%>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="28" height="28"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M9 22 16 8l7 14M11.5 17h9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-text">AI Agent<small>Boshqaruv paneli</small></span>
+    </a>
+    <nav class="nav" aria-label="Asosiy menyu">
+      <% for (const item of nav) { %>
+        <a href="<%= item.href %>" class="nav-item<%= active(item.href) ? ' active' : '' %>"<%- active(item.href) ? ' aria-current="page"' : '' %>>
+          <%- icon(item.icon) %><span><%= item.label %></span>
+          <% if (item.badge) { %><span class="nav-badge" title="Kutilayotgan so'rovlar"><%= item.badge %></span><% } %>
+        </a>
+      <% } %>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="bot-status <%= bot.running ? 'on' : 'off' %>">
+        <span class="dot" aria-hidden="true"></span>
+        <span><%= bot.running ? '@' + bot.username : 'Bot ishlamayapti' %></span>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" data-sidebar-close></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" type="button" data-sidebar-open aria-label="Menyuni ochish"><%- icon("menu", 20) %></button>
+      <h1 class="page-title"><%= title %></h1>
+      <div class="topbar-actions">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Mavzuni almashtirish" title="Yorug' / qorong'i mavzu">
+          <span class="theme-light"><%- icon("moon", 18) %></span><span class="theme-dark"><%- icon("sun", 18) %></span>
+        </button>
+        <form method="post" action="/logout">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn ghost sm" type="submit"><%- icon("logout", 16) %><span class="hide-sm">Chiqish</span></button>
+        </form>
+      </div>
+    </header>
+    <main class="content">
+      <% if (flash) { %>
+        <div class="alert <%= flash.ok ? 'ok' : 'err' %>" role="<%= flash.ok ? 'status' : 'alert' %>">
+          <%- icon(flash.ok ? "check" : "alert", 18) %><span><%= flash.msg %></span>
+          <button type="button" class="alert-close" data-dismiss aria-label="Yopish"><%- icon("x", 16) %></button>
+        </div>
+      <% } %>

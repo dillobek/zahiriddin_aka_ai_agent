@@ -1,0 +1,98 @@
+<%- include("partials/head") %>
+
+<section class="grid-1-2">
+  <article class="card" id="new">
+    <header class="card-head">
+      <div>
+        <h2>Yangi post</h2>
+        <p class="muted">Telegram kanal va Instagramga joylash</p>
+      </div>
+    </header>
+    <form method="post" action="/posts" enctype="multipart/form-data" class="stack" data-post-form>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="field">
+        <span class="label">Matn</span>
+        <textarea name="text" rows="6" maxlength="10000" placeholder="Post matni yoki caption..." data-counter="2200"><%= draft.text %></textarea>
+        <span class="hint" data-counter-out>0 / 2200 (Instagram caption chegarasi)</span>
+      </label>
+      <label class="field">
+        <span class="label">Media (ixtiyoriy)</span>
+        <input type="file" name="media" accept="image/jpeg,image/png,video/mp4,video/quicktime" data-media-input>
+        <span class="hint">JPEG/PNG rasm yoki MP4 video, 100 MB gacha. Instagram uchun media shart.</span>
+        <div class="media-preview" data-media-preview hidden></div>
+      </label>
+      <fieldset class="field">
+        <legend class="label">Qayerga</legend>
+        <div class="chips">
+          <% for (const [key, name] of Object.entries(targetNames)) { %>
+            <label class="chip"><input type="checkbox" name="targets" value="<%= key %>" <%= draft.targets.includes(key) ? 'checked' : '' %>><span><%- icon(key === 'telegram' ? 'send' : 'camera', 15) %><%= name %></span></label>
+          <% } %>
+        </div>
+      </fieldset>
+      <fieldset class="field">
+        <legend class="label">Qachon</legend>
+        <div class="segmented">
+          <label><input type="radio" name="when" value="now" <%= draft.when === 'now' ? 'checked' : '' %> data-when><span>Hozir</span></label>
+          <label><input type="radio" name="when" value="later" <%= draft.when === 'later' ? 'checked' : '' %> data-when><span>Rejalashtirish</span></label>
+        </div>
+        <input type="datetime-local" name="publish_at" value="<%= draft.publishAt %>" data-when-input <%= draft.when === 'later' ? 'required' : 'hidden' %>>
+        <span class="hint" data-when-hint <%= draft.when === 'later' ? '' : 'hidden' %>>Vaqt mintaqasi: <%= timezone %></span>
+      </fieldset>
+      <button class="btn primary" type="submit"><%- icon("plus", 16) %>Navbatga qo'shish</button>
+    </form>
+  </article>
+
+  <article class="card">
+    <header class="card-head">
+      <div class="tabs" role="tablist">
+        <a role="tab" href="/posts" class="tab<%= tab === 'queue' ? ' active' : '' %>" aria-selected="<%= tab === 'queue' %>">Navbat <span class="count"><%= counts.queue %></span></a>
+        <a role="tab" href="/posts?tab=history" class="tab<%= tab === 'history' ? ' active' : '' %>" aria-selected="<%= tab === 'history' %>">Tarix <span class="count"><%= counts.history %></span></a>
+      </div>
+    </header>
+    <% if (!posts.length) { %>
+      <div class="empty-state">
+        <%- icon(tab === 'queue' ? 'calendar' : 'activity', 32) %>
+        <h3><%= tab === 'queue' ? "Navbat bo'sh" : "Tarix bo'sh" %></h3>
+        <p class="muted"><%= tab === 'queue' ? "Chapdagi forma yoki Telegram bot orqali post qo'shing." : "Joylangan postlar shu yerda ko'rinadi." %></p>
+      </div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>#</th><th>Post</th><th>Manzil</th><th><%= tab === 'queue' ? 'Vaqt' : 'Joylangan' %></th><th>Holat</th><th class="right">Amal</th></tr></thead>
+          <tbody>
+            <% for (const p of posts) { %>
+              <tr>
+                <td class="muted mono"><%= p.id %></td>
+                <td class="post-cell">
+                  <span class="post-type"><%- icon(p.media_type === 'video' ? 'video' : p.media_type === 'photo' ? 'image' : 'text', 16) %></span>
+                  <div>
+                    <div><%= truncate((p.text || "(matnsiz)").replace(/\s+/g, " "), 90) %></div>
+                    <% if (p.result) { %><details class="result"><summary class="muted small">Natija</summary><pre><%= p.result %></pre></details><% } %>
+                  </div>
+                </td>
+                <td class="nowrap"><%= p.targets.split(",").map(t => targetNames[t]).join(", ") %></td>
+                <td class="nowrap"><%= fmt(tab === 'queue' ? p.publish_at : (p.published_at || p.publish_at)) %></td>
+                <td><span class="badge s-<%= p.status %>"><%= statusNames[p.status] %></span></td>
+                <td class="right nowrap">
+                  <% if (p.status === 'scheduled') { %>
+                    <form method="post" action="/posts/<%= p.id %>/cancel" class="inline" data-confirm="Post #<%= p.id %> bekor qilinsinmi?">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>">
+                      <button class="btn ghost sm danger" type="submit"><%- icon("x", 14) %>Bekor</button>
+                    </form>
+                  <% } else if (p.status === 'failed' || p.status === 'partial') { %>
+                    <form method="post" action="/posts/<%= p.id %>/retry" class="inline">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>">
+                      <button class="btn ghost sm" type="submit"><%- icon("refresh", 14) %>Qayta</button>
+                    </form>
+                  <% } %>
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </article>
+</section>
+
+<%- include("partials/foot") %>
