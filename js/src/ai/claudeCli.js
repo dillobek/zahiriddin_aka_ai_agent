@@ -198,7 +198,8 @@ const TOKEN_RE = /sk-ant-oat\d*-[A-Za-z0-9_-]{20,}/;
 let login = null; // { proc, out, url, timer, exited }
 
 /** Panel orqali kirish shu serverda ishlaydimi (psevdo-terminal uchun `script` buyrug'i kerak). */
-export const panelLoginSupported = () => !isWin && Boolean(which("script"));
+export const panelLoginSupported = () => !isWin && Boolean(scriptPath());
+const scriptPath = () => which("script") || ["/usr/bin/script", "/bin/script"].find(isFile) || null;
 
 const cleanOut = () => (login ? login.out.replace(ANSI, "").replace(/\r/g, "") : "");
 
@@ -240,7 +241,7 @@ export async function startLogin() {
   const quoted = `'${exe.replace(/'/g, "'\\''")}'`;
   const shellCmd = `stty cols 4000 rows 50 2>/dev/null; exec ${quoted} setup-token`;
   const args = process.platform === "darwin" ? ["-q", "/dev/null", "sh", "-c", shellCmd] : ["-qfec", shellCmd, "/dev/null"];
-  const proc = spawn("script", args, { cwd: CLAUDE_WORKSPACE, env, stdio: ["pipe", "pipe", "pipe"] });
+  const proc = spawn(scriptPath(), args, { cwd: CLAUDE_WORKSPACE, env, stdio: ["pipe", "pipe", "pipe"] });
   const session = { proc, out: "", url: null, exited: false };
   session.timer = setTimeout(() => login === session && cancelLogin(), LOGIN_TTL_MS);
   login = session;
@@ -289,8 +290,8 @@ export function openLogin() {
   if (!exe) throw new ConfigError(`Claude Code o'rnatilmagan. Buyruq: ${INSTALL_HINT}`);
   if (!hasDisplay()) {
     throw new ConfigError(
-      "Bu server ekransiz — brauzer ochib bo'lmaydi. O'z kompyuteringizda `claude setup-token` ni " +
-        "bajaring va chiqqan tokenni «Claude token» maydoniga kiritib saqlang.",
+      "Serverda `script` buyrug'i topilmadi, shuning uchun paneldan kirib bo'lmaydi. Serverda bajaring: " +
+        "`sudo apt install -y bsdutils`, so'ng «Claude bilan kirish» ni qayta bosing.",
     );
   }
   if (isWin) {
