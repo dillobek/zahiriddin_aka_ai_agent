@@ -21,8 +21,7 @@ export const INSTALL_HINT = isWin
   : "terminalda: curl -fsSL https://claude.ai/install.sh | bash";
 
 export const LOGIN_HINT =
-  "Claude akkauntiga kirilmagan. Panelga «Claude token» ni kiriting (istalgan kompyuterda " +
-  "`claude setup-token` buyrug'i beradi) yoki «Claude bilan kirish» ni bosing.";
+  "Claude akkauntiga kirilmagan. Panel → Ulanishlar → «Claude bilan kirish» ni bosing.";
 
 /** Login sahifasini ochish uchun shu kompyuterda brauzer bormi (Linux serverlarda odatda yo'q). */
 export const hasDisplay = () =>
@@ -156,8 +155,7 @@ export async function ask(system, messages) {
   const exe = executable();
   if (!exe) {
     throw new ConfigError(
-      `Claude Code o'rnatilmagan. O'rnating: ${INSTALL_HINT}, so'ng panelda Claude token kiriting ` +
-        "yoki «Claude bilan kirish» ni bosing.",
+      `Claude Code o'rnatilmagan. Serverda bajaring: ${INSTALL_HINT}, so'ng panelda «Claude bilan kirish» ni bosing.`,
     );
   }
   const args = ["-p", "--output-format", "json", "--max-turns", "1"];
@@ -184,6 +182,105 @@ export async function ask(system, messages) {
     throw new Error(`Claude Code xatosi: ${result || data.subtype}`);
   }
   return result;
+}
+
+// ---------------------------------------------------------------------------
+// Panel orqali kirish (ekransiz server uchun):
+//   1. Serverda `claude setup-token` psevdo-terminalda ishga tushadi va kirish havolasini chiqaradi.
+//   2. Admin havolani o'z brauzerida ochadi, Claude Pro/Max akkaunti bilan kirib tasdiqlaydi.
+//   3. Claude ko'rsatgan kodni panelga kiritadi — CLI uzoq muddatli token beradi, u saqlanadi.
+// ---------------------------------------------------------------------------
+const LOGIN_TTL_MS = 15 * 60_000;
+const ANSI = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-9;?<>=]*[ -/]*[@-~]|\x1b[@-Z\\-_]/g;
+const URL_RE = /https:\/\/[^\s"'<>\x07\x1b]*oauth[^\s"'<>\x07\x1b]*/i;
+const TOKEN_RE = /sk-ant-oat\d*-[A-Za-z0-9_-]{20,}/;
+
+let login = null; // { proc, out, url, timer, exited }
+
+/** Panel orqali kirish shu serverda ishlaydimi (psevdo-terminal uchun `script` buyrug'i kerak). */
+export const panelLoginSupported = () => !isWin && Boolean(which("script"));
+
+const cleanOut = () => (login ? login.out.replace(ANSI, "").replace(/\r/g, "") : "");
+
+function waitFor(test, timeoutMs) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const tick = () => {
+      const v = test();
+      if (v || !login || login.exited || Date.now() - started > timeoutMs) return resolve(v || null);
+      setTimeout(tick, 250);
+    };
+    tick();
+  });
+}
+
+export function cancelLogin() {
+  if (!login) return;
+  clearTimeout(login.timer);
+  if (!login.exited) login.proc.kill("SIGTERM");
+  login = null;
+}
+
+/** Joriy kirish jarayonining havolasi (yo'q bo'lsa null). */
+export const loginUrl = () => (login && !login.exited ? login.url : null);
+
+/** `claude setup-token` ni boshlaydi va kirish havolasini qaytaradi. */
+export async function startLogin() {
+  const exe = executable();
+  if (!exe) throw new ConfigError(`Claude Code o'rnatilmagan. Serverda bajaring: ${INSTALL_HINT}`);
+  if (!panelLoginSupported()) {
+    throw new ConfigError("Bu tizimda panel orqali kirish ishlamaydi (`script` buyrug'i yo'q). `sudo apt install bsdutils` ni bajaring.");
+  }
+  cancelLogin();
+  const env = cliEnv();
+  delete env.CLAUDE_CODE_OAUTH_TOKEN; // yangi kirish
+  env.TERM = "xterm-256color";
+  env.BROWSER = "true"; // serverda brauzer ochishga urinmasin — havolani panel ko'rsatadi
+  // Keng terminal: havola va token bir qatorda chiqishi uchun
+  const quoted = `'${exe.replace(/'/g, "'\\''")}'`;
+  const shellCmd = `stty cols 4000 rows 50 2>/dev/null; exec ${quoted} setup-token`;
+  const args = process.platform === "darwin" ? ["-q", "/dev/null", "sh", "-c", shellCmd] : ["-qfec", shellCmd, "/dev/null"];
+  const proc = spawn("script", args, { cwd: CLAUDE_WORKSPACE, env, stdio: ["pipe", "pipe", "pipe"] });
+  const session = { proc, out: "", url: null, exited: false };
+  session.timer = setTimeout(() => login === session && cancelLogin(), LOGIN_TTL_MS);
+  login = session;
+  proc.stdout.on("data", (d) => (session.out = (session.out + d).slice(-200_000)));
+  proc.stderr.on("data", (d) => (session.out = (session.out + d).slice(-200_000)));
+  proc.on("error", () => (session.exited = true));
+  proc.on("close", () => (session.exited = true));
+
+  const url = await waitFor(() => cleanOut().match(URL_RE)?.[0], 30_000);
+  if (!url) {
+    const tail = cleanOut().trim().slice(-300);
+    cancelLogin();
+    throw new Error(`Kirish havolasi olinmadi.${tail ? ` Claude Code: ${tail}` : ""}`);
+  }
+  session.url = url;
+  return url;
+}
+
+/** Brauzerda ko'rsatilgan kodni yuboradi va tokenni qaytaradi. */
+export async function submitCode(code) {
+  if (!login || login.exited) throw new ConfigError("Kirish jarayoni tugagan. «Claude bilan kirish» ni qaytadan bosing.");
+  const clean = String(code).trim().replace(/\s+/g, "");
+  if (!clean) throw new ConfigError("Kodni kiriting.");
+  const before = cleanOut().length;
+  login.proc.stdin.write(clean);
+  await new Promise((r) => setTimeout(r, 400));
+  login.proc.stdin.write("\r");
+  const token = await waitFor(() => cleanOut().match(TOKEN_RE)?.[0], 90_000);
+  if (!token) {
+    const tail = cleanOut().slice(before).trim().slice(-300);
+    const alive = login && !login.exited;
+    if (!alive) cancelLogin();
+    throw new Error(
+      alive
+        ? `Token olinmadi. Kod to'g'ri nusxalanganini tekshiring.${tail ? ` (${tail})` : ""}`
+        : `Kirish muvaffaqiyatsiz tugadi.${tail ? ` Claude Code: ${tail}` : ""} «Claude bilan kirish» ni qaytadan bosing.`,
+    );
+  }
+  cancelLogin();
+  return token;
 }
 
 /** Shu kompyuterda brauzerda Claude akkauntiga kirish oynasini ochadi. */

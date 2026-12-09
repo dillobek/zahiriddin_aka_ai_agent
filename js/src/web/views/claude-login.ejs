@@ -1,0 +1,45 @@
+<%- include("partials/head") %>
+
+<section class="login-steps">
+  <article class="card">
+    <header class="card-head">
+      <div class="service-title">
+        <span class="service-mark s-claude"><%- icon("sparkle", 18) %></span>
+        <div><h2>Claude Pro/Max akkaunti bilan kirish</h2><p class="muted">Ikki qadam — taxminan 1 daqiqa</p></div>
+      </div>
+    </header>
+
+    <ol class="steps">
+      <li>
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h3>Claude'da tasdiqlang</h3>
+          <p class="muted">Tugma yangi oynada Claude sahifasini ochadi. Akkauntingiz bilan kiring va «Authorize» ni bosing.</p>
+          <a class="btn primary" href="<%= url %>" target="_blank" rel="noopener noreferrer"><%- icon("arrow", 16) %>Claude'ni ochish</a>
+        </div>
+      </li>
+      <li>
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h3>Kodni kiriting</h3>
+          <p class="muted">Tasdiqlagandan so'ng Claude kod ko'rsatadi. Uni nusxalab shu yerga qo'ying.</p>
+          <form method="post" action="/settings/claude/login/code" class="code-form">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="text" name="code" required autocomplete="off" spellcheck="false" placeholder="Kodni shu yerga qo'ying" aria-label="Tasdiqlash kodi" autofocus>
+            <button class="btn primary" type="submit"><%- icon("check", 16) %>Tasdiqlash</button>
+          </form>
+        </div>
+      </li>
+    </ol>
+
+    <div class="login-foot">
+      <p class="muted small">Havola 15 daqiqa amal qiladi. Kirish natijasi faqat shu serverda saqlanadi.</p>
+      <form method="post" action="/settings/claude/login/cancel" class="inline">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn ghost sm" type="submit">Bekor qilish</button>
+      </form>
+    </div>
+  </article>
+</section>
+
+<%- include("partials/foot") %>

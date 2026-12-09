@@ -444,6 +444,7 @@ export function createApp(manager) {
       webhookUrl: PUBLIC_BASE_URL ? `${PUBLIC_BASE_URL}/webhooks/instagram` : null,
       verifyToken: settings.get("ig_verify_token"),
       claudeCliFound: Boolean(claudeCli.executable()),
+      claudeTokenSet: settings.isSet("claude_oauth_token"),
       installHint: claudeCli.INSTALL_HINT,
       hasDisplay: claudeCli.hasDisplay(),
     });
@@ -508,15 +509,51 @@ export function createApp(manager) {
       return res.redirect("/settings");
     }
     settings.set("claude_backend", "subscription"); // «Claude bilan kirish» — akkaunt orqali ulanish
-    if (settings.get("claude_oauth_token")) {
-      flash(req, "Claude token saqlangan — login shart emas. «Tekshirish» ni bosing.");
-      return res.redirect("/settings");
-    }
     try {
+      if (claudeCli.panelLoginSupported()) {
+        await claudeCli.startLogin();
+        return res.redirect("/settings/claude/login");
+      }
       flash(req, `${claudeCli.openLogin()} Keyin «Tekshirish» ni bosing.`);
     } catch (e) {
       flash(req, `Claude login: ${e.message}`, false);
     }
+    res.redirect("/settings");
+  });
+
+  // Kirish havolasi va kod kiritish sahifasi
+  app.get("/settings/claude/login", (req, res) => {
+    const url = claudeCli.loginUrl();
+    if (!url) {
+      flash(req, "Kirish jarayoni topilmadi yoki muddati tugadi. «Claude bilan kirish» ni qaytadan bosing.", false);
+      return res.redirect("/settings");
+    }
+    res.render("claude-login", { title: "Claude akkauntiga kirish", url });
+  });
+
+  app.post("/settings/claude/login/code", async (req, res) => {
+    let token;
+    try {
+      token = await claudeCli.submitCode(req.body.code);
+    } catch (e) {
+      flash(req, e.message, false);
+      return res.redirect(claudeCli.loginUrl() ? "/settings/claude/login" : "/settings");
+    }
+    settings.set("claude_oauth_token", token);
+    settings.set("claude_backend", "subscription");
+    db.logEvent("settings", "Claude akkauntiga kirildi");
+    try {
+      await claude.ping();
+      flash(req, "Claude akkauntiga ulandi — agentlar ishlashga tayyor.");
+    } catch (e) {
+      flash(req, `Kirildi va saqlandi, lekin sinov so'rovi xato berdi: ${e.message}`, false);
+    }
+    res.redirect("/settings");
+  });
+
+  app.post("/settings/claude/login/cancel", (req, res) => {
+    claudeCli.cancelLogin();
+    flash(req, "Kirish bekor qilindi.");
     res.redirect("/settings");
   });
 

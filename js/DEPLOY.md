@@ -63,7 +63,8 @@ Endi `https://domeningiz.uz` manzilida panel ochiladi.
 
 1. **Telegram bot** — @BotFather'dan olingan token.
 2. **Claude** — ikki yo'ldan biri:
-   - **Claude akkaunti (obuna):** o'z kompyuteringizda `claude setup-token` buyrug'ini bajaring. Brauzerda akkauntingiz bilan kiring va chiqqan `sk-ant-oat...` tokenni «Claude token» maydoniga kiriting. Serverda brauzer kerak emas.
+   - **Claude akkaunti (Pro/Max):** «Claude bilan kirish» tugmasini bosing, so'ng «Claude'ni ochish» ni bosing. Akkauntingiz bilan kiring va «Authorize» ni bosing. Claude ko'rsatgan kodni panelga qo'yib, «Tasdiqlash» ni bosing. Bo'ldi.
+     Buning uchun Claude Code botni ishga tushiradigan foydalanuvchi ostida o'rnatilgan bo'lishi kerak: `sudo -u aiagent bash -c 'curl -fsSL https://claude.ai/install.sh | bash'`
    - **API kaliti:** Claude Console → API keys bo'limidan oling.
 3. **OpenAI** — sekretar uchun API kaliti.
 4. **Instagram** — Access token, Account ID va App Secret. Meta App → Webhooks'ga panelda ko'rsatilgan Callback URL va Verify token'ni kiriting.

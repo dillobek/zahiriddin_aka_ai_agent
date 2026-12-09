@@ -18,9 +18,9 @@ export const FIELDS = [
   // Claude
   { key: "claude_backend", label: "Ulanish usuli", group: "claude", type: "select", default: "subscription",
     options: [["subscription", "Claude akkaunti (Pro/Max obuna)"], ["api", "API kaliti"]] },
-  { key: "claude_oauth_token", label: "Claude token (obuna, server uchun)", group: "claude", secret: true,
+  { key: "claude_oauth_token", label: "Claude token", group: "claude", secret: true,
     env: "CLAUDE_CODE_OAUTH_TOKEN", showIf: "subscription",
-    help: "O'z kompyuteringizda `claude setup-token` ni bajaring va chiqqan sk-ant-oat... tokenni kiriting" },
+    help: "«Claude bilan kirish» dan keyin o'zi to'ldiriladi. Qo'lda kiritish shart emas." },
   { key: "claude_cli_model", label: "Model (obuna)", group: "claude", default: "sonnet", showIf: "subscription",
     help: "sonnet — tez va limitni kam sarflaydi, opus — eng kuchli" },
   { key: "anthropic_api_key", label: "Anthropic API kaliti", group: "claude", secret: true, env: "ANTHROPIC_API_KEY",

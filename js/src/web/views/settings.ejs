@@ -15,7 +15,6 @@
               <button class="btn ghost sm" formaction="/settings/bot/restart"><%- icon("refresh", 14) %>Qayta ishga tushirish</button>
             <% } %>
             <% if (g.key === 'claude') { %>
-              <button class="btn ghost sm" formaction="/settings/claude/login" data-show-if="subscription">Claude bilan kirish</button>
             <% } %>
             <button class="btn sm" formaction="/settings/test/<%= g.test %>"><%- icon("check", 14) %>Tekshirish</button>
           </div>
@@ -24,10 +23,13 @@
         <% if (g.key === 'claude') { %>
           <div class="help-box" data-show-if="subscription">
             <p><b>Claude akkaunti (Pro/Max obuna).</b> Claude Code: <% if (claudeCliFound) { %><span class="status-text good"><%- icon("check", 14) %> o'rnatilgan</span><% } else { %><span class="status-text bad"><%- icon("x", 14) %> o'rnatilmagan</span> — <code><%= installHint %></code><% } %></p>
-            <ol>
-              <li><b>Server uchun:</b> o'z kompyuteringizda <code>claude setup-token</code> ni bajaring, brauzerda akkauntingiz bilan kiring va chiqqan tokenni «Claude token» maydoniga kiriting.</li>
-              <li><b>Dastur shu kompyuterda ishlasa:</b> «Claude bilan kirish» brauzerda kirish sahifasini ochadi<%= hasDisplay ? '' : ' (bu serverda ekran yo\'q — token yo\'lidan foydalaning)' %>.</li>
-            </ol>
+            <% if (claudeCliFound) { %>
+              <p>Ulanish holati: <% if (claudeTokenSet) { %><span class="status-text good"><%- icon("check", 14) %> akkauntga kirilgan</span><% } else { %><span class="status-text bad"><%- icon("x", 14) %> kirilmagan</span><% } %></p>
+              <p>«Claude bilan kirish» ni bosing → Claude'da akkauntingiz bilan tasdiqlang → ko'rsatilgan kodni panelga kiriting.</p>
+              <div><button class="btn primary sm" formaction="/settings/claude/login"><%- icon("sparkle", 14) %><%= claudeTokenSet ? 'Qayta kirish' : 'Claude bilan kirish' %></button></div>
+            <% } else { %>
+              <p>Avval serverda Claude Code'ni o'rnating (botni ishga tushiradigan foydalanuvchi ostida), so'ng shu sahifani yangilang.</p>
+            <% } %>
             <p class="muted small">Obuna shaxsiy foydalanish uchun — botdan boshqa odamlar ham foydalansa, API kalitini tanlang.</p>
           </div>
           <div class="help-box" data-show-if="api">
