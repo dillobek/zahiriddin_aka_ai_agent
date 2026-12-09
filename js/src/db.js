@@ -78,6 +78,10 @@ export function initDb() {
   db = new DatabaseSync(DB_PATH);
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
   db.exec(SCHEMA);
+  const postColumns = db.prepare("PRAGMA table_info(posts)").all();
+  if (!postColumns.some(({ name }) => name === "done_targets")) {
+    db.exec("ALTER TABLE posts ADD COLUMN done_targets TEXT NOT NULL DEFAULT ''");
+  }
   return db;
 }
 
