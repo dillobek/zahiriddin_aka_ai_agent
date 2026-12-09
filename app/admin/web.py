@@ -105,6 +105,10 @@ def create_app(manager: BotManager) -> FastAPI:
         ok, msg = await _save_and_apply(await request.form())
         if not ok:
             return _redirect("/", msg, ok=False)
+        if not claude_client.uses_subscription():
+            return _redirect("/", "Ulanish usuli «API kaliti» tanlangan — login kerak emas. Anthropic API kalitini "
+                                  "kiriting va «Tekshirish» ni bosing. Obuna orqali ulanish uchun usulni "
+                                  "«Pro/Max obuna» ga o'zgartiring.", ok=False)
         try:
             info = claude_cli.open_login()
         except Exception as e:

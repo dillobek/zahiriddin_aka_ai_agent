@@ -26,7 +26,17 @@ STATUS_NAMES = {
 
 # ---------- vaqtni tushunish ----------
 def parse_time(text: str) -> datetime | None:
-    """'18:30', '09.12 18:30', '2026-12-09 18:30', '+30m', '+2h' formatlarini tushunadi."""
+    """'18:30', '09.12 18:30', '2026-12-09 18:30', '+30m', '+2h' formatlarini tushunadi.
+
+    Tushunarsiz yoki mavjud bo'lmagan sana/vaqt (31.02, 25:00) uchun None qaytaradi.
+    """
+    try:
+        return _parse_time(text)
+    except (ValueError, OverflowError):
+        return None
+
+
+def _parse_time(text: str) -> datetime | None:
     text = text.strip().lower()
     now = datetime.now(TZ)
     m = re.fullmatch(r"\+(\d+)\s*(m|min|daq|h|soat)", text)
@@ -124,7 +134,13 @@ async def _publish_instagram(post: dict) -> str:
 async def publish(bot: Bot, post: dict) -> tuple[str, list[str]]:
     results, ok_count = [], 0
     targets = [t for t in post["targets"].split(",") if t]
+    done = [t for t in (post.get("done_targets") or "").split(",") if t]
     for target in targets:
+        name = TARGET_NAMES.get(target, target)
+        if target in done:  # dastur qayta ishga tushishidan oldin joylangan — takrorlamaymiz
+            ok_count += 1
+            results.append(f"✅ {name}: avval joylangan")
+            continue
         try:
             if target == "telegram":
                 info = await _publish_telegram(bot, post)
@@ -132,11 +148,13 @@ async def publish(bot: Bot, post: dict) -> tuple[str, list[str]]:
                 info = await _publish_instagram(post)
             else:
                 continue
+            done.append(target)
+            await db.execute("UPDATE posts SET done_targets=? WHERE id=?", (",".join(done), post["id"]))
             ok_count += 1
-            results.append(f"✅ {TARGET_NAMES.get(target, target)}: {info}")
+            results.append(f"✅ {name}: {info}")
         except Exception as e:
             log.exception("Joylashda xato (%s)", target)
-            results.append(f"❌ {TARGET_NAMES.get(target, target)}: {e}")
+            results.append(f"❌ {name}: {e}")
     status = "published" if ok_count == len(targets) else ("partial" if ok_count else "failed")
     return status, results
 
@@ -153,7 +171,11 @@ async def _notify(bot: Bot, post: dict, status: str, results: list[str]) -> None
 
 async def run_post(bot: Bot, post: dict) -> None:
     await db.execute("UPDATE posts SET status='publishing' WHERE id=?", (post["id"],))
-    status, results = await publish(bot, post)
+    try:
+        status, results = await publish(bot, post)
+    except Exception as e:  # kutilmagan xato — post "publishing" da osilib qolmasin
+        log.exception("Post #%s joylanmadi", post["id"])
+        status, results = "failed", [f"❌ {e}"]
     await db.execute(
         "UPDATE posts SET status=?, result=?, published_at=? WHERE id=?",
         (status, "\n".join(results), db.now_iso(), post["id"]),
@@ -161,9 +183,16 @@ async def run_post(bot: Bot, post: dict) -> None:
     await _notify(bot, post, status, results)
 
 
+_running: set[asyncio.Task] = set()  # hozir joylanayotgan postlar (GC yig'ib olmasligi uchun)
+
+
 async def scheduler_loop(manager, interval: int = 20) -> None:
-    """manager — BotManager: bot tokeni almashsa ham doim joriy bot ishlatiladi."""
-    # Dastur o'chib qolganda "publishing" holatida qolganlarni qaytaramiz
+    """manager — BotManager: bot tokeni almashsa ham doim joriy bot ishlatiladi.
+
+    Har bir post alohida vazifada joylanadi: uzoq kutadigan Instagram videosi boshqa postlarni to'xtatmaydi.
+    """
+    # Dastur o'chib qolganda "publishing" holatida qolganlarni qaytaramiz.
+    # Joylanib bo'lgan manzillar done_targets da — ular qayta joylanmaydi.
     await db.execute("UPDATE posts SET status='scheduled' WHERE status='publishing'")
     log.info("Kontent joylovchi ishga tushdi")
     while True:
@@ -177,7 +206,11 @@ async def scheduler_loop(manager, interval: int = 20) -> None:
                 (db.now_iso(),),
             )
             for post in due:
-                await run_post(bot, post)
+                # Keyingi tekshiruvda yana olinmasligi uchun holatni darhol o'zgartiramiz
+                await db.execute("UPDATE posts SET status='publishing' WHERE id=?", (post["id"],))
+                task = asyncio.create_task(run_post(bot, post), name=f"post-{post['id']}")
+                _running.add(task)
+                task.add_done_callback(_running.discard)
         except Exception:
             log.exception("Scheduler xatosi")
         await asyncio.sleep(interval)

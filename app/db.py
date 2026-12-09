@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS posts (
     publish_at   TEXT NOT NULL,     -- UTC ISO
     status       TEXT NOT NULL DEFAULT 'scheduled', -- scheduled|publishing|published|partial|failed|cancelled
     result       TEXT NOT NULL DEFAULT '',
+    done_targets TEXT NOT NULL DEFAULT '',  -- allaqachon joylangan manzillar (qayta joylamaslik uchun)
     created_by   INTEGER,
     created_at   TEXT NOT NULL,
     published_at TEXT
@@ -74,6 +75,11 @@ def to_iso(dt: datetime) -> str:
 async def init_db() -> None:
     async with aiosqlite.connect(DB_PATH) as db:
         await db.executescript(SCHEMA)
+        # Eski bazalar uchun migratsiya
+        cur = await db.execute("PRAGMA table_info(posts)")
+        columns = {row[1] for row in await cur.fetchall()}
+        if "done_targets" not in columns:
+            await db.execute("ALTER TABLE posts ADD COLUMN done_targets TEXT NOT NULL DEFAULT ''")
         await db.commit()
 
 

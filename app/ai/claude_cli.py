@@ -34,7 +34,25 @@ def executable() -> str | None:
     found = shutil.which("claude")
     if found and _npm_shim_ok(Path(found)):
         return found
-    return None
+    return _desktop_bundled()
+
+
+def _version_key(path: Path) -> tuple:
+    # .../claude-code/<versiya>/<hash>/claude.exe
+    return tuple(int(p) if p.isdigit() else 0 for p in path.parent.parent.name.split("."))
+
+
+def _desktop_bundled() -> str | None:
+    """Claude desktop ilovasi ichidagi Claude Code (alohida o'rnatilmagan bo'lsa).
+
+    Yo'l ilova yangilanganda o'zgaradi, shuning uchun har safar eng yangi versiya qidiriladi.
+    """
+    local = os.getenv("LOCALAPPDATA")
+    if not local:
+        return None
+    candidates = list(Path(local, "Claude-Data").glob("*/claude-code/*/*/claude.exe"))
+    candidates = [c for c in candidates if c.is_file()]
+    return str(max(candidates, key=_version_key)) if candidates else None
 
 
 def _npm_shim_ok(path: Path) -> bool:

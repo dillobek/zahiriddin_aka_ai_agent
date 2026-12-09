@@ -39,10 +39,13 @@ async def verify(request: Request):
 async def receive(request: Request, background: BackgroundTasks):
     body = await request.body()
     secret = settings.get("ig_app_secret")
-    if secret:
-        expected = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(expected, request.headers.get("X-Hub-Signature-256", "")):
-            return PlainTextResponse("bad signature", status_code=403)
+    if not secret:
+        # Imzosiz so'rovlarni qabul qilsak, istalgan odam soxta hodisa yuborib javob yozdira oladi
+        log.warning("Instagram webhook rad etildi: admin panelda Meta App Secret kiritilmagan")
+        return PlainTextResponse("app secret not configured", status_code=403)
+    expected = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, request.headers.get("X-Hub-Signature-256", "")):
+        return PlainTextResponse("bad signature", status_code=403)
     try:
         data = json.loads(body)
     except ValueError:

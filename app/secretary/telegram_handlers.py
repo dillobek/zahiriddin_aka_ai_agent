@@ -62,6 +62,8 @@ async def on_group_message(message: Message, bot: Bot):
         return
     clean = text.replace(f"@{me.username}", "").strip() or text
     await bot.send_chat_action(message.chat.id, ChatAction.TYPING)
-    answer = await service.reply("tg_group", str(message.chat.id), clean, message.from_user.full_name)
+    # Har bir mijoz uchun alohida kontekst: guruhdagi boshqa odamlarning suhbati aralashmaydi
+    history_key = f"{message.chat.id}:{message.from_user.id}"
+    answer = await service.reply("tg_group", history_key, clean, message.from_user.full_name)
     if answer:
         await message.reply(answer)
