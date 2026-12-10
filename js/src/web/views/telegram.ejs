@@ -118,9 +118,9 @@
           <input type="text" name="tg_user_hours" value="<%= value('tg_user_hours') %>" placeholder="09:00-21:00">
           <span class="hint">Bo'sh qoldirilsa — kecha-kunduz javob beradi</span>
         </label>
-        <label class="field"><span class="label">Bir chatga pauza (daqiqa)</span>
-          <input type="number" name="tg_user_cooldown" min="0" max="1440" value="<%= value('tg_user_cooldown') || 0 %>">
-          <span class="hint">0 — har bir xabarga javob</span>
+        <label class="field"><span class="label">Bir chatga pauza (soniya)</span>
+          <input type="number" name="tg_user_cooldown" min="0" max="86400" value="<%= value('tg_user_cooldown') || 0 %>">
+          <span class="hint">0 — har bir xabarga darhol javob. Masalan 30 = bir chatga 30 soniyada bitta javob</span>
         </label>
       </div>
       <div class="preset-row">

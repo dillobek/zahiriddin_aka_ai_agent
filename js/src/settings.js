@@ -74,7 +74,7 @@ export const FIELDS = [
   { key: "tg_user_ai", label: "Script topilmasa AI javob bersin", group: "tg_user", type: "bool", default: "1" },
   { key: "tg_user_contacts", label: "Kontaktlarimga ham javob bersin", group: "tg_user", type: "bool", default: "0" },
   { key: "tg_user_groups_keywords", label: "Guruhlarda kalit so'zga javob", group: "tg_user", type: "bool", default: "0" },
-  { key: "tg_user_cooldown", label: "Bir chatga javoblar orasidagi pauza (daqiqa)", group: "tg_user", default: "0" },
+  { key: "tg_user_cooldown", label: "Bir chatga javoblar orasidagi pauza (soniya)", group: "tg_user", default: "0" },
   { key: "tg_user_hours", label: "Faqat shu vaqtda javob bersin", group: "tg_user", default: "" },
   // Instagram
   { key: "ig_user_id", label: "Instagram akkaunt ID (IG user id)", group: "instagram" },

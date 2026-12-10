@@ -262,7 +262,7 @@ export function registerExtras(app, { flash, csrfOk }) {
     for (const k of ["tg_user_autoreply", "tg_user_ai", "tg_user_contacts", "tg_user_groups_keywords"]) {
       settings.set(k, req.body[k] ? "1" : "0");
     }
-    settings.set("tg_user_cooldown", String(Math.max(0, Math.min(1440, Number(req.body.tg_user_cooldown) || 0))));
+    settings.set("tg_user_cooldown", String(Math.max(0, Math.min(86400, Number(req.body.tg_user_cooldown) || 0))));
     const hours = String(req.body.tg_user_hours || "").trim();
     if (hours && !/^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$/.test(hours)) throw new Error("Ish vaqti formati: 09:00-21:00");
     settings.set("tg_user_hours", hours);

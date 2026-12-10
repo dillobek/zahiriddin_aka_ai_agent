@@ -161,9 +161,9 @@ function inHours() {
 }
 
 function cooledDown(chatId) {
-  const minutes = Number(settings.get("tg_user_cooldown")) || 0;
+  const seconds = Number(settings.get("tg_user_cooldown")) || 0;
   const last = lastReply.get(chatId) || 0;
-  return Date.now() - last >= Math.max(minutes * 60_000, 4_000);
+  return Date.now() - last >= Math.max(seconds * 1000, 1_500);
 }
 
 async function typeAndReply(message, text) {
@@ -173,7 +173,7 @@ async function typeAndReply(message, text) {
   } catch {
     /* ahamiyatsiz */
   }
-  await sleep(Math.min(6_000, 1_200 + text.length * 25));
+  await sleep(Math.min(2_500, 500 + text.length * 8)); // "yozmoqda..." — 0.5–2.5 soniya
   await message.reply({ message: text });
 }
 
