@@ -9,6 +9,7 @@ import * as agents from "./handlers/agents.js";
 import * as menu from "./handlers/menu.js";
 import * as publisher from "./handlers/publisher.js";
 import * as secretaryAdmin from "./handlers/secretaryAdmin.js";
+import * as video from "./handlers/video.js";
 
 const fullName = (u) => [u.first_name, u.last_name].filter(Boolean).join(" ");
 
@@ -50,6 +51,7 @@ export function setupBot(bot) {
   menu.register(allowed);
   secretaryAdmin.register(allowed.filter(isAdmin));
   publisher.register(allowed);
+  video.register(allowed); // agentlarning umumiy matn handleridan oldin
   agents.register(allowed);
 
   secretaryTelegram.register(bot);

@@ -6,7 +6,7 @@ Ubuntu 22.04/24.04 yoki Debian 12 uchun yozilgan. Buyruqlarni ketma-ket bajaring
 
 ```bash
 sudo apt update
-sudo apt install -y git ffmpeg nginx certbot python3-certbot-nginx curl
+sudo apt install -y git ffmpeg fonts-dejavu-core nginx certbot python3-certbot-nginx curl
 
 # Node.js 24 (LTS)
 curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
@@ -66,7 +66,8 @@ Endi `https://domeningiz.uz` manzilida panel ochiladi.
    - **Claude akkaunti (Pro/Max):** «Claude bilan kirish» tugmasini bosing, so'ng «Claude'ni ochish» ni bosing. Akkauntingiz bilan kiring va «Authorize» ni bosing. Claude ko'rsatgan kodni panelga qo'yib, «Tasdiqlash» ni bosing. Bo'ldi.
      Buning uchun Claude Code botni ishga tushiradigan foydalanuvchi ostida o'rnatilgan bo'lishi kerak: `sudo -u aiagent bash -c 'curl -fsSL https://claude.ai/install.sh | bash'`
    - **API kaliti:** Claude Console → API keys bo'limidan oling.
-3. **OpenAI** — sekretar uchun API kaliti.
+3. **OpenAI** — sekretar, video diktor ovozi va animatsiya rasmlari uchun API kaliti.
+   **Video** bo'limida diktor ovozi, uslubi va rasm sifatini tanlaysiz. «Tekshirish» diktor ovozini sinaydi.
 4. **Instagram** — Access token, Account ID va App Secret. Meta App → Webhooks'ga panelda ko'rsatilgan Callback URL va Verify token'ni kiriting.
 5. **Telegram kanal** — botni kanalga admin qiling va `@kanal` nomini kiriting.
 

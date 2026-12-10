@@ -32,6 +32,23 @@ export const FIELDS = [
   // OpenAI
   { key: "openai_api_key", label: "OpenAI API kaliti", group: "openai", secret: true, env: "OPENAI_API_KEY" },
   { key: "openai_model", label: "Model", group: "openai", default: "gpt-4.1-mini" },
+  // Video: diktor va animatsiya (OpenAI kaliti ishlatiladi)
+  { key: "video_voice", label: "Diktor ovozi", group: "video", type: "select", default: "ash",
+    options: [["ash", "Ash — erkak, yumshoq"], ["onyx", "Onyx — erkak, past"], ["echo", "Echo — erkak"],
+      ["ballad", "Ballad — erkak, ifodali"], ["verse", "Verse — erkak, jonli"], ["coral", "Coral — ayol, iliq"],
+      ["nova", "Nova — ayol, jonli"], ["shimmer", "Shimmer — ayol"], ["sage", "Sage — ayol, sokin"],
+      ["alloy", "Alloy — neytral"], ["fable", "Fable — hikoyachi"]] },
+  { key: "video_voice_style", label: "Diktor uslubi", group: "video",
+    default: "O'zbek tilida aniq, jonli va ishonchli diktor ovozida gapir. Shoshilmasdan, ifodali.",
+    help: "Ovoz qanday ohangda gapirishi (faqat gpt-4o-mini-tts modelida ishlaydi)" },
+  { key: "video_tts_model", label: "Ovoz modeli", group: "video", default: "gpt-4o-mini-tts" },
+  { key: "video_style", label: "Animatsiya uslubi", group: "video",
+    default: "modern 3D animated cartoon style, vibrant colors, soft cinematic lighting, high detail",
+    help: "Barcha sahnalar shu uslubda chiziladi (inglizcha yozgan ma'qul)" },
+  { key: "video_image_model", label: "Rasm modeli", group: "video", default: "gpt-image-1" },
+  { key: "video_image_quality", label: "Rasm sifati", group: "video", type: "select", default: "medium",
+    options: [["low", "Past — tez va arzon"], ["medium", "O'rta"], ["high", "Yuqori — qimmatroq"]],
+    help: "Bitta video 4-8 ta rasm. O'rta sifatda taxminan $0.3-0.6" },
   // Instagram
   { key: "ig_user_id", label: "Instagram akkaunt ID (IG user id)", group: "instagram" },
   { key: "ig_access_token", label: "Access token", group: "instagram", secret: true },
@@ -57,6 +74,7 @@ export const GROUPS = {
   telegram_bot: { title: "Telegram bot", icon: "send", test: "bot" },
   claude: { title: "Claude — agentlar", icon: "sparkle", test: "claude" },
   openai: { title: "OpenAI — sekretar", icon: "chat", test: "openai" },
+  video: { title: "Video — diktor va animatsiya", icon: "video", test: "video" },
   instagram: { title: "Instagram", icon: "camera", test: "instagram" },
   telegram_channel: { title: "Telegram kanal", icon: "megaphone", test: "telegram" },
 };

@@ -38,7 +38,7 @@ function targetsKb(selected) {
   return kb([row, [["➡️ Davom etish", "post:t:done"]]]);
 }
 
-async function toTargets(ctx, text, mediaPath = null, mediaType = null) {
+export async function toTargets(ctx, text, mediaPath = null, mediaType = null) {
   const targets = ["telegram", ...(mediaType ? ["instagram"] : [])];
   ctx.fsm.set("post_targets", { text, mediaPath, mediaType, targets });
   const mediaNote = { photo: "🖼 rasm", video: "🎥 video" }[mediaType] || "📝 faqat matn";

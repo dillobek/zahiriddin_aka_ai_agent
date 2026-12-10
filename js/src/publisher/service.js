@@ -176,7 +176,16 @@ async function publish(api, post) {
   return { status, results };
 }
 
-export async function runPost(api, post) {
+/** Postni darhol joylaydi va natijani qaytaradi (bot o'zi javob yozadi, alohida xabar yuborilmaydi). */
+export async function publishNow(api, { text, mediaPath, mediaType, targets, userId }) {
+  const id = createPost({ text, mediaPath, mediaType, targets, publishAt: new Date(), userId });
+  const post = getPost(id);
+  const { status, results } = await runPost(api, post, { notify: false });
+  const done = (getPost(id)?.done_targets || "").split(",").filter(Boolean);
+  return { id, status, results, done };
+}
+
+export async function runPost(api, post, { notify = true } = {}) {
   db.run("UPDATE posts SET status='publishing' WHERE id=?", post.id);
   let status;
   let results;
@@ -188,10 +197,11 @@ export async function runPost(api, post) {
   }
   db.run("UPDATE posts SET status=?, result=?, published_at=? WHERE id=?", status, results.join("\n"), db.nowIso(), post.id);
   db.logEvent(status === "published" ? "post" : "error", `Post #${post.id}: ${STATUS_NAMES[status]}`);
-  if (post.created_by) {
+  if (notify && post.created_by) {
     const text = `📤 Post #${post.id} — ${STATUS_EMOJI[status]} ${STATUS_NAMES[status]}\n${results.join("\n")}`;
     await api.sendMessage(post.created_by, text).catch(() => {});
   }
+  return { status, results };
 }
 
 const running = new Set();

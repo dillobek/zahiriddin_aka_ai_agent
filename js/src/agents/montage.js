@@ -6,10 +6,11 @@ import path from "node:path";
 
 import * as claude from "../ai/claude.js";
 import { ConfigError } from "../ai/errors.js";
+import * as media from "../ai/media.js";
 import { FFMPEG_PATH, FFPROBE_PATH } from "../config.js";
 import * as prompts from "./prompts.js";
 
-const SIZES = { vertical: [1080, 1920], horizontal: [1920, 1080], square: [1080, 1080] };
+export const SIZES = { vertical: [1080, 1920], horizontal: [1920, 1080], square: [1080, 1080] };
 
 let ffmpegOk = null;
 export function ffmpegAvailable() {
@@ -20,7 +21,7 @@ export function ffmpegAvailable() {
   return ffmpegOk;
 }
 
-function run(bin, args) {
+export function run(bin, args) {
   return new Promise((resolve) => {
     const proc = spawn(bin, args, { windowsHide: true });
     let out = "";
@@ -43,18 +44,19 @@ export async function probe(file) {
   return { duration: Math.round(duration * 100) / 100, hasAudio };
 }
 
-function extractJson(text) {
+export function extractJson(text) {
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start === -1 || end === -1) throw new Error("Claude JSON qaytarmadi");
   return JSON.parse(text.slice(start, end + 1));
 }
 
-export async function buildPlan(clips, instruction) {
+export async function buildPlan(clips, instruction, { scenario = "", voice = false } = {}) {
   const listing = clips.map((c, i) => `Klip ${i + 1}: davomiyligi ${c.duration} s`).join("\n");
-  const answer = await claude.ask(prompts.MONTAGE_EDL, [
-    { role: "user", content: `Kliplar:\n${listing}\n\nTalab: ${instruction}` },
-  ]);
+  const parts = [`Kliplar:\n${listing}`, `Talab: ${instruction}`];
+  if (scenario) parts.push(`Ssenariy:\n${scenario}`);
+  parts.push(voice ? "Diktor ovozi KERAK — voiceover ni to'ldir." : "Diktor ovozi kerak emas — voiceover bo'sh satr bo'lsin.");
+  const answer = await claude.ask(prompts.MONTAGE_EDL, [{ role: "user", content: parts.join("\n\n") }]);
   const plan = extractJson(answer);
   const segments = [];
   for (const seg of plan.segments || []) {
@@ -67,7 +69,11 @@ export async function buildPlan(clips, instruction) {
   }
   if (!segments.length) throw new Error("Montaj rejasida yaroqli bo'lak yo'q");
   const format = SIZES[plan.format] ? plan.format : "vertical";
-  return { format, segments, note: String(plan.note || "") };
+  return {
+    format, segments, note: String(plan.note || ""),
+    voiceover: voice ? String(plan.voiceover || "").trim() : "",
+    caption: String(plan.caption || "").trim(),
+  };
 }
 
 export async function render(clips, plan, workDir) {
@@ -100,5 +106,21 @@ export async function render(clips, plan, workDir) {
   ]);
   if (code !== 0) throw new Error(`ffmpeg (birlashtirish) xatosi: ${err.slice(-400)}`);
   for (const p of parts) fs.rmSync(p, { force: true });
-  return output;
+  if (!plan.voiceover) return output;
+
+  // Diktor ovozi: kliplarning o'z ovozi pasaytiriladi, diktor ustiga qo'yiladi
+  const voiceFile = path.join(job, "voice.mp3");
+  await media.speak(plan.voiceover, voiceFile);
+  const mixed = path.join(job, "result_voice.mp4");
+  const mix = await run(FFMPEG_PATH, [
+    "-y", "-i", output, "-i", voiceFile,
+    "-filter_complex",
+    "[0:a]volume=0.22[bg];[1:a]adelay=300|300,aresample=44100,apad[v];" +
+      "[bg][v]amix=inputs=2:duration=first:dropout_transition=0,volume=2[a]",
+    "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2",
+    "-movflags", "+faststart", mixed,
+  ]);
+  if (mix.code !== 0) throw new Error(`ffmpeg (diktor ovozi) xatosi: ${mix.err.slice(-400)}`);
+  fs.rmSync(output, { force: true });
+  return mixed;
 }

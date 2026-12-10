@@ -1,6 +1,7 @@
 // Boshqaruv paneli (dashboard): ulanishlar, kontent, sekretar, agentlar, foydalanuvchilar
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,9 +10,12 @@ import express from "express";
 import multer from "multer";
 
 import { AGENTS } from "../agents/registry.js";
+import * as animation from "../agents/animation.js";
+import * as montage from "../agents/montage.js";
 import { ffmpegAvailable } from "../agents/montage.js";
 import * as claude from "../ai/claude.js";
 import * as claudeCli from "../ai/claudeCli.js";
+import * as media from "../ai/media.js";
 import * as openai from "../ai/openai.js";
 import { checkToken } from "../bot/manager.js";
 import { notifyAccess } from "../bot/setup.js";
@@ -564,7 +568,7 @@ export function createApp(manager) {
       flash(req, saved.msg, false);
       return res.redirect("/settings");
     }
-    const names = { claude: "Claude", openai: "OpenAI", instagram: "Instagram", bot: "Telegram bot", telegram: "Telegram kanal" };
+    const names = { claude: "Claude", openai: "OpenAI", instagram: "Instagram", bot: "Telegram bot", telegram: "Telegram kanal", video: "Video" };
     try {
       let info;
       if (service === "claude") info = await claude.ping();
@@ -583,6 +587,16 @@ export function createApp(manager) {
         const chat = await api.getChat(channel);
         const member = await api.getChatMember(chat.id, manager.bot.botInfo.id);
         info = `${chat.title} — bot holati: ${member.status}`;
+      } else if (service === "video") {
+        if (!montage.ffmpegAvailable()) throw new Error("ffmpeg o'rnatilmagan (sudo apt install -y ffmpeg)");
+        if (!media.available()) throw new Error("OpenAI kaliti kiritilmagan — diktor va rasmlar uchun kerak");
+        const tmp = path.join(os.tmpdir(), `tts_test_${Date.now()}.mp3`);
+        try {
+          await media.speak("Salom! Bu diktor ovozi sinovi.", tmp);
+        } finally {
+          fs.rmSync(tmp, { force: true });
+        }
+        info = `ffmpeg bor, diktor ovozi ishlayapti, shrift: ${animation.fontPath() ? "bor" : "yo'q (sudo apt install fonts-dejavu-core)"}`;
       } else throw new Error("Noma'lum xizmat");
       flash(req, `${names[service]}: ishlayapti ✓ ${truncate(String(info), 120)}`);
     } catch (e) {

@@ -7,7 +7,8 @@ Instagram webhook va kontent joylovchi ishlaydi.
 
 | Qism | Vazifasi |
 |---|---|
-| **Telegram bot** (grammY) | 4 ta Claude agent: Maslahatchi, Ssenarist, Yozuvchi, Montajchi (ffmpeg bilan avto-montaj). Javob ostidagi tugmalar natijani keyingi agentga uzatadi |
+| **Telegram bot** (grammY) | 4 ta Claude agent: Maslahatchi, Ssenarist, Yozuvchi, Montajchi. Javob ostidagi tugmalar natijani keyingi agentga uzatadi |
+| **Video** | Ssenariy → «🎥 Kadrlar bilan montaj» (ffmpeg) yoki «✨ Animatsion video» (AI rasmlar + harakat + yozuvlar). Ixtiyoriy diktor ovozi (OpenAI TTS). Tayyor video ostida: joylash → Telegram / Instagram / ikkalasi, keyin «…ga ham chiqarish» |
 | **Sekretar** (OpenAI) | Instagram direct va kommentlar, Telegram Business direct va guruhlarga avtomatik javob beradi |
 | **Kontent joylovchi** | Telegram kanal va Instagramga darhol yoki rejalashtirib joylaydi |
 | **Boshqaruv paneli** | Statistika va grafiklar, kontent navbati, sekretar sozlamalari va sinov chati, agentlar, foydalanuvchilar va ruxsatlar, barcha ulanishlar. Yorug' va qorong'i rejim, telefonda ham qulay |

@@ -19,10 +19,12 @@ const list = [
   }),
   new ClaudeAgent({
     key: "editor", title: "Montajchi", emoji: "🎞", system: prompts.EDITOR,
-    description: "Montaj rejasi va ffmpeg bilan avto-montaj",
+    description: "Kadrlar bilan avto-montaj, animatsion video va diktor ovozi",
     intro:
-      "Ssenariy yuboring — montaj rejasini tuzaman.\n" +
-      "Yoki videolarni (har biri 20 MB gacha) yuborib, «🎬 Montaj qilish» tugmasini bosing — avtomatik montaj qilib beraman.",
+      "Nima qilamiz?\n" +
+      "• 🎥 Kadrlar bilan: videolarni (har biri 20 MB gacha) yuboring va «🎬 Montaj qilish» ni bosing.\n" +
+      "• ✨ Animatsion video: «✨ Animatsion video» ni bosing — kadrlarsiz, noldan yarataman.\n" +
+      "• Yoki ssenariy yuboring — montaj rejasini yozib beraman.",
   }),
 ];
 

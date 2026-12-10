@@ -49,6 +49,7 @@ export const BTN = {
   reset: "♻️ Yangi suhbat",
   montage: "🎬 Montaj qilish",
   clearClips: "🗑 Kliplarni tozalash",
+  animate: "✨ Animatsion video",
 };
 
 export const MENU_BUTTONS = new Set([BTN.secretary, BTN.publish, BTN.status, BTN.menu, ...Object.values(AGENTS).map((a) => a.button)]);
@@ -65,7 +66,7 @@ export function mainMenu(isAdmin) {
 
 export function agentMenu(agentKey) {
   const kb = new Keyboard();
-  if (agentKey === "editor") kb.text(BTN.montage).text(BTN.clearClips).row();
+  if (agentKey === "editor") kb.text(BTN.montage).text(BTN.animate).row().text(BTN.clearClips);
   return kb.text(BTN.reset).text(BTN.menu).resized();
 }
 

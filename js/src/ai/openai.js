@@ -7,7 +7,7 @@ import { ConfigError } from "./errors.js";
 let client = null;
 let clientKey = null;
 
-function getClient() {
+export function getClient() {
   const key = settings.get("openai_api_key");
   if (!key) throw new ConfigError("OpenAI API kaliti kiritilmagan. Panel → Ulanishlar → OpenAI.");
   if (!client || clientKey !== key) {
