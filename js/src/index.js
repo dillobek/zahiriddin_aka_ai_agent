@@ -4,6 +4,7 @@ import * as db from "./db.js";
 import { BotManager } from "./bot/manager.js";
 import { startScheduler } from "./publisher/service.js";
 import * as settings from "./settings.js";
+import * as userbot from "./userbot/index.js";
 import * as users from "./users.js";
 import { createApp } from "./web/app.js";
 
@@ -20,6 +21,7 @@ const server = app.listen(PORT, HOST, () => {
   if (!ADMIN_PANEL_PASSWORD) console.warn("DIQQAT: .env da ADMIN_PANEL_PASSWORD yo'q — panelga kirib bo'lmaydi");
 });
 const stopScheduler = startScheduler(manager);
+userbot.restart().catch((e) => console.error("Telegram akkaunt:", e.message)); // sessiya bo'lsa ulanadi
 
 let stopping = false;
 async function shutdown(signal) {
@@ -29,6 +31,7 @@ async function shutdown(signal) {
   stopScheduler();
   server.close();
   await manager.stop();
+  await userbot.shutdown().catch(() => {});
   db.closeDb();
   process.exit(0);
 }

@@ -35,8 +35,9 @@ export const UPLOADS_DIR = path.join(DATA_DIR, "uploads");
 export const POSTS_MEDIA_DIR = path.join(UPLOADS_DIR, "posts");
 export const MONTAGE_DIR = path.join(UPLOADS_DIR, "montage");
 export const CLAUDE_WORKSPACE = path.join(DATA_DIR, "claude_workspace");
+export const BRAND_DIR = path.join(DATA_DIR, "brand"); // logo va fon musiqasi
 
-for (const dir of [DATA_DIR, UPLOADS_DIR, POSTS_MEDIA_DIR, MONTAGE_DIR, CLAUDE_WORKSPACE]) {
+for (const dir of [DATA_DIR, UPLOADS_DIR, POSTS_MEDIA_DIR, MONTAGE_DIR, CLAUDE_WORKSPACE, BRAND_DIR]) {
   fs.mkdirSync(dir, { recursive: true });
 }
 

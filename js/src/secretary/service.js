@@ -3,6 +3,7 @@ import { ConfigError } from "../ai/errors.js";
 import * as openai from "../ai/openai.js";
 import * as db from "../db.js";
 import * as settings from "../settings.js";
+import * as scripts from "./scripts.js";
 
 const HISTORY_LIMIT = 12;
 
@@ -11,6 +12,7 @@ export const PLATFORM_NAMES = {
   ig_comment: "Instagram komment",
   tg_group: "Telegram guruh",
   tg_business: "Telegram direct",
+  tg_user: "Telegram akkaunt",
   test: "Sinov",
 };
 
@@ -26,16 +28,42 @@ const COMMENT_RULES =
   "\n\nBu ochiq izohga (kommentga) javob: juda qisqa yoz (1-2 gap), narx yoki shaxsiy ma'lumotlarni " +
   "batafsil yozma, batafsil ma'lumot uchun directga yozishni taklif qil.";
 
-function system(platform) {
+function system(platform, focus) {
   let text = `${BASE_RULES}\n\nBiznes haqida ma'lumot:\n${settings.get("secretary_prompt")}`;
+  const topicScripts = scripts.aiContext(platform);
+  if (topicScripts) {
+    text += "\n\nMavzu scriptlari — mijoz shu mavzularda yozsa, tegishli scriptga aniq amal qil:\n" + topicScripts;
+  }
+  if (focus) text += `\n\nBu xabar «${focus.title}» mavzusiga tegishli — shu scriptga amal qil.`;
   if (platform === "ig_comment") text += COMMENT_RULES;
   return text;
 }
 
-/** Mijoz xabariga javob. Sozlanmagan yoki xato bo'lsa null. */
-export async function reply(platform, chatId, text, userName = "") {
+function remember(platform, chatId, userName, userContent, answer) {
+  const now = db.nowIso();
+  const insert =
+    "INSERT INTO secretary_history(platform, chat_id, user_name, role, content, created_at) VALUES(?,?,?,?,?,?)";
+  db.run(insert, platform, chatId, userName || "", "user", userContent, now);
+  db.run(insert, platform, chatId, userName || "", "assistant", answer, now);
+}
+
+/**
+ * Mijoz xabariga javob. Sozlanmagan yoki xato bo'lsa null.
+ * Avval kalit so'z bo'yicha tayyor script ("exact") tekshiriladi — u AI siz ham ishlaydi.
+ * useAi=false bo'lsa faqat scriptlar ishlaydi.
+ */
+export async function reply(platform, chatId, text, userName = "", { useAi = true } = {}) {
   text = (text || "").trim();
   if (!text) return null;
+  const hit = scripts.match(text, platform);
+  const userLine = userName ? `[${userName}]: ${text}` : text;
+  if (hit?.mode === "exact") {
+    scripts.countHit(hit.id);
+    remember(platform, chatId, userName, userLine, hit.body);
+    return hit.body;
+  }
+  if (!useAi) return null;
+  if (hit) scripts.countHit(hit.id);
   const rows = db
     .all(
       "SELECT role, content FROM secretary_history WHERE platform=? AND chat_id=? ORDER BY id DESC LIMIT ?",
@@ -44,7 +72,7 @@ export async function reply(platform, chatId, text, userName = "") {
     .reverse();
   const userContent = userName ? `[${userName}]: ${text}` : text;
   const messages = [
-    { role: "system", content: system(platform) },
+    { role: "system", content: system(platform, hit) },
     ...rows.map((r) => ({ role: r.role, content: r.content })),
     { role: "user", content: userContent },
   ];
@@ -58,11 +86,7 @@ export async function reply(platform, chatId, text, userName = "") {
     return null;
   }
   if (!answer) return null;
-  const now = db.nowIso();
-  const insert =
-    "INSERT INTO secretary_history(platform, chat_id, user_name, role, content, created_at) VALUES(?,?,?,?,?,?)";
-  db.run(insert, platform, chatId, userName || "", "user", userContent, now);
-  db.run(insert, platform, chatId, userName || "", "assistant", answer, now);
+  remember(platform, chatId, userName, userContent, answer);
   return answer;
 }
 

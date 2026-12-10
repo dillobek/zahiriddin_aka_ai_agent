@@ -73,6 +73,15 @@ Endi `https://domeningiz.uz` manzilida panel ochiladi.
 
 Har bir bo'limdagi «Tekshirish» tugmasi ulanish ishlayotganini darhol ko'rsatadi.
 
+## 6. Brend, scriptlar va Telegram akkaunt
+
+- **Brend** — nom, faoliyat turi, ranglar, logo (shaffof PNG), fon musiqasi va harakat uslubini kiriting. «Namuna videoni yaratish» 10 soniyalik sinov videosini chiqaradi. Animatsion videolar shu brend bilan yig'iladi.
+- **Mavzu scriptlari** — ko'p beriladigan savollar uchun. «Aynan shu matn» rejimi OpenAI'siz ham ishlaydi.
+- **Telegram akkaunt** — [my.telegram.org/apps](https://my.telegram.org/apps) dan `api_id` va `api_hash` oling, panelga kiriting. Telefon raqamini yozing, Telegram'ga kelgan kodni va (bo'lsa) 2FA parolni kiriting. Sessiya faqat serverdagi bazada saqlanadi.
+- **Avto-xabarlar** — Telegram akkaunt ulangandan keyin ishlaydi. Vaqtlar `TIMEZONE` bo'yicha.
+
+Videolardagi yozuvlar uchun serverda shrift bo'lishi kerak: `sudo apt install -y fonts-dejavu-core`. Yoki Brend bo'limida o'z shriftingizni yuklang.
+
 ## Yangilash
 
 ```bash

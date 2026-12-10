@@ -1,0 +1,110 @@
+<%- include("partials/head") %>
+<%
+  const e = editing || {};
+  const eChannels = String(e.channels || "all").split(",");
+  const totalHits = list.reduce((a, s) => a + Number(s.hits || 0), 0);
+%>
+
+<section class="hero">
+  <div>
+    <h2>📚 Mavzu scriptlari</h2>
+    <p>Mijoz biror mavzuda yozsa (narx, manzil, yetkazib berish...), sekretar aynan siz yozgan script bo'yicha javob beradi. «Aynan shu matn» rejimi OpenAI'siz ham ishlaydi.</p>
+  </div>
+  <div class="hero-stats">
+    <div><b><%= list.length %></b><span>Scriptlar</span></div>
+    <div><b><%= list.filter(s => s.enabled).length %></b><span>Faol</span></div>
+    <div><b><%= totalHits %></b><span>Ishlatilgan</span></div>
+  </div>
+</section>
+
+<section class="grid-1-1">
+  <article class="card">
+    <header class="card-head">
+      <div><h2><%= e.id ? "Scriptni tahrirlash" : "Yangi script" %></h2><p class="muted">Kalit so'zlar vergul bilan ajratiladi</p></div>
+      <% if (e.id) { %><a class="btn ghost sm" href="/scripts"><%- icon("x", 14) %>Bekor</a><% } %>
+    </header>
+    <form method="post" action="/scripts" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (e.id) { %><input type="hidden" name="id" value="<%= e.id %>"><% } %>
+      <label class="field">
+        <span class="label">Mavzu nomi</span>
+        <input type="text" name="title" value="<%= e.title || '' %>" maxlength="120" required placeholder="Masalan: Narxlar">
+      </label>
+      <label class="field">
+        <span class="label">Kalit so'zlar</span>
+        <input type="text" name="keywords" value="<%= e.keywords || '' %>" placeholder="narx, qancha, necha pul, price, цена">
+        <span class="hint">So'z boshi ham mos keladi: «narx» → «narxi», «narxlar». Bir nechta tilda yozing.</span>
+      </label>
+      <fieldset class="field">
+        <legend class="label">Rejim</legend>
+        <div class="option-cards option-2">
+          <label class="option-card">
+            <input type="radio" name="mode" value="ai" <%= (e.mode || 'ai') === 'ai' ? 'checked' : '' %>>
+            <span><b>🤖 AI amal qiladi</b><small>Sekretar shu ko'rsatma bo'yicha o'zi javob tuzadi</small></span>
+          </label>
+          <label class="option-card">
+            <input type="radio" name="mode" value="exact" <%= e.mode === 'exact' ? 'checked' : '' %>>
+            <span><b>📌 Aynan shu matn</b><small>Kalit so'z bo'lsa shu matn yuboriladi</small></span>
+          </label>
+        </div>
+      </fieldset>
+      <label class="field">
+        <span class="label">Script matni</span>
+        <textarea name="body" rows="9" maxlength="4000" required placeholder="AI rejimi: «Narx so'ralsa: konsultatsiya 150 000 so'm, ... Har doim yozilishni taklif qil.»&#10;Aynan rejim: mijozga yuboriladigan tayyor javob."><%= e.body || '' %></textarea>
+      </label>
+      <fieldset class="field">
+        <legend class="label">Qaysi kanallarda</legend>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" name="channels" value="all" <%= eChannels.includes('all') ? 'checked' : '' %>><span>Hammasi</span></label>
+          <% for (const [k, n] of Object.entries(channels)) { %>
+            <label class="chip"><input type="checkbox" name="channels" value="<%= k %>" <%= eChannels.includes(k) ? 'checked' : '' %>><span><%= n %></span></label>
+          <% } %>
+        </div>
+      </fieldset>
+      <div><button class="btn primary" type="submit"><%- icon("check", 16) %><%= e.id ? "Saqlash" : "Qo'shish" %></button></div>
+    </form>
+    <% if (!openaiReady) { %>
+      <div class="alert info"><%- icon("alert", 18) %><span>OpenAI kaliti yo'q — hozir faqat «Aynan shu matn» scriptlari ishlaydi.</span></div>
+    <% } %>
+  </article>
+
+  <article class="card">
+    <header class="card-head">
+      <div><h2>Scriptlar</h2><p class="muted">Sekretar bo'limidagi «Sinab ko'rish» chatida tekshirib ko'ring</p></div>
+      <a class="btn sm" href="/secretary"><%- icon("chat", 14) %>Sinash</a>
+    </header>
+    <% if (!list.length) { %>
+      <div class="empty-state"><%- icon("script", 32) %><h3>Hali script yo'q</h3><p class="muted">Ko'p beriladigan savollar uchun birinchi scriptni qo'shing: narxlar, manzil, ish vaqti, yetkazib berish.</p></div>
+    <% } else { %>
+      <div class="script-list">
+        <% for (const s of list) { %>
+          <div class="script-item<%= s.enabled ? '' : ' off' %>" id="s<%= s.id %>">
+            <div class="script-title">
+              <%= s.title %>
+              <span class="mode-badge <%= s.mode %>"><%= s.mode === 'exact' ? 'Aynan matn' : 'AI' %></span>
+              <% if (!s.enabled) { %><span class="pill off">O'chiq</span><% } %>
+            </div>
+            <div class="script-actions">
+              <a class="icon-btn" href="/scripts?edit=<%= s.id %>" title="Tahrirlash" aria-label="Tahrirlash"><%- icon("edit", 16) %></a>
+              <form class="inline" method="post" action="/scripts/<%= s.id %>/toggle">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="icon-btn" type="submit" title="<%= s.enabled ? 'O\'chirish' : 'Yoqish' %>" aria-label="Yoqish/o'chirish"><%- icon(s.enabled ? "check" : "x", 16) %></button>
+              </form>
+              <form class="inline" method="post" action="/scripts/<%= s.id %>/delete" data-confirm="«<%= s.title %>» o'chirilsinmi?">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="icon-btn danger" type="submit" title="O'chirish" aria-label="O'chirish"><%- icon("trash", 16) %></button>
+              </form>
+            </div>
+            <div class="script-body"><%= s.body %></div>
+            <div class="script-meta">
+              <% for (const k of (s.keywords || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 8)) { %><span class="kw"><%= k %></span><% } %>
+              <span class="muted small">· <%= s.channels === 'all' ? 'Barcha kanallar' : s.channels.split(',').map(c => channels[c] || c).join(', ') %> · <%= s.hits %> marta</span>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    <% } %>
+  </article>
+</section>
+
+<%- include("partials/foot") %>

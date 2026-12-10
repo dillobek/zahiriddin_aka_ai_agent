@@ -44,10 +44,9 @@ const videoState = (ctx) => ctx.fsm.data.video || {};
 const setVideo = (ctx, patch) => ctx.fsm.update({ video: { ...videoState(ctx), ...patch } });
 
 // ---------- 1. tanlov ----------
-function choiceKb(voice) {
+function choiceKb() {
   return new InlineKeyboard()
     .text("🎥 Kadrlar bilan montaj", "vid:footage").text("✨ Animatsion video", "vid:anim").row()
-    .text(`🎙 Diktor ovozi: ${voice ? "✅ yoqilgan" : "▫️ o'chirilgan"}`, "vid:voice").row()
     .text("📝 Faqat montaj rejasi (matn)", "vid:plan");
 }
 
@@ -58,9 +57,8 @@ export async function offerVideo(ctx, scenario) {
   await ctx.reply(
     "Qanday video tayyorlaymiz?\n\n" +
       "🎥 Kadrlar bilan — o'zingiz olgan videolarni yuborasiz, ssenariy bo'yicha montaj qilaman.\n" +
-      "✨ Animatsion — kadrlar kerak emas: rasmlar chiziladi, harakatlanadi, yozuvlar chiqadi.\n" +
-      "🎙 Diktor — ssenariy matni ovozda o'qiladi.",
-    { reply_markup: choiceKb(videoState(ctx).voice) },
+      "✨ Animatsion — kadrlar kerak emas: brend ranglarida harakatlanuvchi grafika, logo, yozuvlar, musiqa va diktor.",
+    { reply_markup: choiceKb() },
   );
 }
 
@@ -134,11 +132,39 @@ async function publishTo(ctx, id, targets) {
 }
 
 // ---------- 2a. animatsion video ----------
-async function makeAnimation(ctx, scenario) {
+const NARRATOR_TEXT =
+  "🎙 Diktorlikni kim qiladi?\n\n" +
+  "🎤 O'zim o'qiyman — sizga matn yuboraman, uni ovozli xabar qilib o'qib yuborasiz. Videoda sizning ovozingiz bo'ladi.\n" +
+  "🤖 O'zing qil — matnni AI diktor o'qiydi (OpenAI kaliti kerak).\n" +
+  "🎵 Diktorsiz — faqat fon musiqasi va yozuvlar.";
+
+function narratorKb() {
+  return new InlineKeyboard()
+    .text("🎤 O'zim o'qiyman", "vnar:own").text("🤖 O'zing qil", "vnar:ai").row()
+    .text("🎵 Diktorsiz", "vnar:none");
+}
+
+async function askNarrator(ctx, scenario) {
+  ctx.fsm.set("agent_chat", { agent: "editor" });
+  setVideo(ctx, { scenario, board: null });
+  await ctx.reply(NARRATOR_TEXT, { reply_markup: narratorKb() });
+}
+
+/** Sahnalar rejasini tuzadi (bir marta) — kerak bo'lsa keshdan. */
+async function ensureBoard(ctx, status) {
+  const v = videoState(ctx);
+  if (v.board) return v.board;
+  await ctx.api.editMessageText(ctx.chat.id, status.message_id, "🧠 Claude sahnalarni rejalashtirmoqda...").catch(() => {});
+  const board = await withChatAction(ctx, "typing", () => animation.buildStoryboard(v.scenario));
+  setVideo(ctx, { board });
+  return board;
+}
+
+async function renderAnimation(ctx, voice) {
   const uid = ctx.from.id;
   if (busy.has(uid)) return ctx.reply("⏳ Oldingi video hali tayyorlanmoqda, biroz kuting.");
+  if (!videoState(ctx).scenario) return ctx.reply("Ssenariy topilmadi. «✨ Animatsion video» ni qaytadan bosing.");
   busy.add(uid);
-  const voice = videoState(ctx).voice ?? media.available();
   const status = await ctx.reply("✨ Animatsion video tayyorlanmoqda... (odatda 2-5 daqiqa)");
   let last = "";
   const onProgress = async (text) => {
@@ -147,10 +173,11 @@ async function makeAnimation(ctx, scenario) {
     await ctx.api.editMessageText(ctx.chat.id, status.message_id, `✨ Animatsion video\n${text}`).catch(() => {});
   };
   try {
+    const board = await ensureBoard(ctx, status);
     const result = await withChatAction(ctx, "upload_video", () =>
-      animation.create({ scenario, workDir: userDir(uid), voice, onProgress }),
+      animation.produce(board, { workDir: userDir(uid), voice, onProgress }),
     );
-    await onProgress(`✅ Tayyor${result.title ? `: «${result.title}»` : ""}`);
+    await onProgress(`✅ Tayyor${result.title ? `: «${result.title}»` : ""} (${Math.round(result.duration)} s)`);
     await deliver(ctx, result.output, result.caption, result.notes);
   } catch (e) {
     if (e instanceof ConfigError) await ctx.reply(`⚠️ ${e.message}`);
@@ -163,6 +190,30 @@ async function makeAnimation(ctx, scenario) {
   }
 }
 
+/** «O'zim o'qiyman»: matnni yuboradi va ovozli xabarni kutadi. */
+async function askOwnVoice(ctx) {
+  const status = await ctx.reply("🧠 Claude diktor matnini tayyorlamoqda...");
+  let board;
+  try {
+    board = await ensureBoard(ctx, status);
+  } catch (e) {
+    return ctx.reply(e instanceof ConfigError ? `⚠️ ${e.message}` : `❌ Xato: ${e.message}`);
+  }
+  const text = animation.narrationText(board);
+  const seconds = Math.round(text.split(/\s+/).length / 2.1);
+  ctx.fsm.set("await_voice");
+  await ctx.api.editMessageText(ctx.chat.id, status.message_id, "📝 Diktor matni tayyor.").catch(() => {});
+  await ctx.reply(
+    `🎤 Quyidagi matnni ovozli xabar qilib o'qib yuboring (taxminan ${seconds} soniya).\n` +
+      "Shoshilmang, sahnalar orasida qisqa pauza qiling — video sizning ovozingizga moslanadi.\n\n" +
+      text,
+    {
+      reply_markup: new InlineKeyboard()
+        .text("🔄 Boshqa matn", "vnar:retext").text("🤖 AI o'qisin", "vnar:ai").row()
+        .text("❌ Bekor qilish", "vnar:cancel"),
+    },
+  );
+}
 // ---------- 2b. kadrlar bilan montaj ----------
 async function runMontage(ctx, instruction) {
   const uid = ctx.from.id;
@@ -201,16 +252,6 @@ const currentScenario = (ctx) => videoState(ctx).scenario || AGENTS.scenarist.la
 
 export function register(c) {
   // ----- tanlov tugmalari -----
-  c.callbackQuery("vid:voice", async (ctx) => {
-    const voice = !videoState(ctx).voice;
-    if (voice && !media.available()) {
-      return ctx.answerCallbackQuery({ text: "Diktor uchun OpenAI kaliti kerak (panel → Ulanishlar → OpenAI).", show_alert: true });
-    }
-    setVideo(ctx, { voice });
-    await ctx.answerCallbackQuery({ text: voice ? "Diktor yoqildi" : "Diktor o'chirildi" });
-    await ctx.editMessageReplyMarkup({ reply_markup: choiceKb(voice) }).catch(() => {});
-  });
-
   c.callbackQuery("vid:footage", async (ctx) => {
     await ctx.answerCallbackQuery();
     if (!montage.ffmpegAvailable()) return ctx.reply("⚠️ Serverda ffmpeg o'rnatilmagan: sudo apt install -y ffmpeg");
@@ -226,10 +267,55 @@ export function register(c) {
   c.callbackQuery("vid:anim", async (ctx) => {
     await ctx.answerCallbackQuery();
     const scenario = currentScenario(ctx);
-    if (!scenario) return ctx.reply("Ssenariy topilmadi. Mavzu yoki ssenariyni yozing.");
-    ctx.fsm.set("agent_chat", { agent: "editor" });
-    await makeAnimation(ctx, scenario);
+    if (!scenario) {
+      ctx.fsm.set("anim_topic");
+      return ctx.reply("Ssenariy topilmadi. Mavzu yoki ssenariyni yozing:");
+    }
+    await askNarrator(ctx, scenario);
   });
+
+  // ----- diktor tanlovi -----
+  c.callbackQuery(/^vnar:(own|ai|none|retext|cancel)$/, async (ctx) => {
+    const choice = ctx.match[1];
+    if (choice === "ai" && !media.available()) {
+      return ctx.answerCallbackQuery({
+        text: "AI diktor uchun OpenAI kaliti kerak (panel → Ulanishlar → OpenAI). Hozircha «O'zim o'qiyman» yoki «Diktorsiz» ni tanlang.",
+        show_alert: true,
+      });
+    }
+    await ctx.answerCallbackQuery();
+    await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => {});
+    if (choice === "cancel") {
+      ctx.fsm.set("agent_chat", { agent: "editor" });
+      return ctx.reply("Bekor qilindi.");
+    }
+    if (choice === "retext") {
+      setVideo(ctx, { board: null });
+      return askOwnVoice(ctx);
+    }
+    if (choice === "own") return askOwnVoice(ctx);
+    ctx.fsm.set("agent_chat", { agent: "editor" });
+    await renderAnimation(ctx, { mode: choice });
+  });
+
+  // Foydalanuvchining ovozli xabari — diktor sifatida
+  const awaiting = c.filter(inState("await_voice"));
+  awaiting.on(["message:voice", "message:audio"], async (ctx) => {
+    const file = ctx.message.voice || ctx.message.audio;
+    if (file.file_size && file.file_size > MAX_TG_DOWNLOAD) return ctx.reply("⚠️ Fayl 20 MB dan katta. Qisqaroq yozib yuboring.");
+    const dest = path.join(userDir(ctx.from.id), `voice_${crypto.randomBytes(4).toString("hex")}.ogg`);
+    try {
+      await downloadFile(ctx, file.file_id, dest);
+      const { duration } = await montage.probe(dest);
+      if (duration < 2) return ctx.reply("Ovozli xabar juda qisqa. Matnni to'liq o'qib yuboring.");
+    } catch (e) {
+      return ctx.reply(`❌ Ovozni o'qib bo'lmadi: ${e.message}`);
+    }
+    ctx.fsm.set("agent_chat", { agent: "editor" });
+    await ctx.reply("🎤 Ovozingiz qabul qilindi! Endi videoni yig'aman.");
+    await renderAnimation(ctx, { mode: "own", file: dest });
+  });
+  awaiting.on("message", (ctx) => ctx.reply("🎙 Matnni ovozli xabar qilib yuboring (mikrofon tugmasini bosib turing)."));
 
   c.callbackQuery("vid:plan", async (ctx) => {
     await ctx.answerCallbackQuery();
@@ -249,12 +335,11 @@ export function register(c) {
       ctx.fsm.set("anim_topic");
       return ctx.reply("✨ Animatsion video uchun ssenariy yoki mavzuni yozing.\nMasalan: «Kofe do'koni uchun 30 soniyalik reklama».");
     }
-    if (!videoState(ctx).scenario) setVideo(ctx, { scenario, voice: media.available() });
+    if (!videoState(ctx).scenario) setVideo(ctx, { scenario });
     await ctx.reply("Oxirgi ssenariy bo'yicha video qilamizmi?", {
       reply_markup: new InlineKeyboard()
         .text("✨ Ha, shu ssenariy bo'yicha", "vid:anim").row()
-        .text("✍️ Yangi mavzu yozaman", "vid:newtopic").row()
-        .text(`🎙 Diktor ovozi: ${videoState(ctx).voice ? "✅ yoqilgan" : "▫️ o'chirilgan"}`, "vid:voice"),
+        .text("✍️ Yangi mavzu yozaman", "vid:newtopic"),
     });
   });
 
@@ -266,9 +351,7 @@ export function register(c) {
 
   c.filter(inState("anim_topic")).on("message:text", async (ctx) => {
     const scenario = ctx.message.text.trim();
-    ctx.fsm.set("agent_chat", { agent: "editor" });
-    setVideo(ctx, { scenario, voice: videoState(ctx).voice ?? media.available() });
-    await makeAnimation(ctx, scenario);
+    await askNarrator(ctx, scenario);
   });
 
   // ----- kliplarni qabul qilish -----

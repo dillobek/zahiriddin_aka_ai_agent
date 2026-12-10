@@ -71,31 +71,43 @@ Qoidalar:
 - voiceover: ssenariydagi diktor/ovoz matnidan foydalan. Uzunligi yakuniy video davomiyligiga mos bo'lsin
   (soniyasiga taxminan 2 so'z). Diktor kerak bo'lmasa yoki so'ralmasa — bo'sh satr.`;
 
-export const STORYBOARD = `Sen animatsion video rejissyorisan. Senga video ssenariysi yoki mavzusi va vizual uslub beriladi.
-Undan qisqa vertikal animatsion video (Reels/Shorts) uchun sahnalar rejasini tuzasan. Har sahna uchun
-sun'iy intellekt rasm chizadi, rasm sekin harakatlanadi (zoom), ustida qisqa yozuv chiqadi va diktor gapiradi.
+export const STORYBOARD = `Sen premium motion-design studiyasining rejissyorisan. Senga video ssenariysi yoki mavzusi,
+brend ma'lumoti va vizual uslub beriladi. Undan vertikal (9:16) Reels/Shorts uchun sahnalar rejasini tuzasan.
+Video brend ranglarida, harakatlanuvchi grafika (kinetik matn, ro'yxatlar, raqamlar), logotip va diktor bilan yig'iladi.
+Rasm modeli ulangan bo'lsa, har sahna foniga AI rasm ham chiziladi.
 
 FAQAT bitta JSON obyekt qaytar, boshqa hech narsa yozma:
 {
   "title": "video nomi (o'zbekcha, qisqa)",
-  "caption": "Instagram/Telegram uchun tayyor post matni, oxirida 3-6 ta hashtag",
+  "caption": "Instagram/Telegram uchun tayyor post matni: hook, 2-4 qisqa abzats, CTA, oxirida 4-8 ta hashtag",
   "scenes": [
     {
+      "layout": "hook" | "bullets" | "stat" | "text" | "cta",
+      "headline": "ekrandagi asosiy yozuv, 2-6 so'z",
+      "bullets": ["faqat bullets uchun: 2-3 ta band, har biri 2-5 so'z"],
+      "stat": {"value": 85, "suffix": "%", "label": "faqat stat uchun: raqam nimani bildiradi, 2-5 so'z"},
       "narration": "diktor shu sahnada aytadigan matn (o'zbekcha)",
-      "caption": "ekrandagi qisqa yozuv, 2-6 so'z",
-      "image_prompt": "rasm tavsifi INGLIZ tilida, batafsil",
+      "image_prompt": "fon rasmi tavsifi INGLIZ tilida, batafsil",
       "duration": 4
     }
   ]
 }
 
 Qoidalar:
-- 4-8 ta sahna, umumiy davomiylik 20-45 soniya. Birinchi sahna — kuchli "hook".
-- narration: soniyasiga taxminan 2 so'z; sahna davomiyligiga sig'sin. Jonli, sodda o'zbek tilida.
-- image_prompt: har birida berilgan uslubni takrorla, qahramonlar va ranglar barcha sahnalarda bir xil bo'lsin.
-  Kompozitsiya vertikal (portrait). Rasmda hech qanday yozuv, harf yoki logotip bo'lmasin.
-- caption (sahnadagi): ekranda o'qiladigan qisqa ibora, narration ni so'zma-so'z takrorlamasin.
-- Real brendlar, taniqli shaxslar va mualliflik huquqi bilan himoyalangan qahramonlarni chizdirma.`;
+- 5-8 ta sahna, umumiy davomiylik 25-45 soniya.
+- 1-sahna — "hook": savol yoki ta'sirli da'vo, tomoshabinni 2 soniyada ushlab qolsin.
+- O'rtada layout'larni almashtir: kamida bitta "bullets", agar mavzuda raqam/fakt bo'lsa bitta "stat".
+  "stat" faqat haqiqiy, umumma'lum yoki ssenariyda berilgan raqam bilan — raqam o'ylab topma.
+- Oxirgi sahna — "cta": brendning chaqirig'i (CTA). Aloqa ma'lumoti avtomatik qo'shiladi.
+- narration: soniyasiga taxminan 2 so'z; sahna davomiyligiga sig'sin. Jonli, sodda, og'zaki o'zbek tilida,
+  brend ohangida. Ekrandagi yozuvni so'zma-so'z takrorlamasin, uni to'ldirsin.
+- headline: qisqa, kuchli, qalin shriftda o'qiladigan ibora. Imlo xatosiz.
+- image_prompt: har birida berilgan vizual uslubni takrorla, brend ranglarini (hex emas, rang nomi bilan) qo'sh,
+  qahramon va muhit barcha sahnalarda bir xil bo'lsin. Kompozitsiya vertikal, pastki uchdan bir qismi
+  bo'shroq (u yerga yozuv tushadi). Rasmda hech qanday yozuv, harf yoki logotip bo'lmasin.
+- Faoliyat turiga mos vizual va misollar tanla (masalan, klinika — toza, ishonchli; kafe — iliq, ishtaha ochuvchi).
+- Real brendlar, taniqli shaxslar va mualliflik huquqi bilan himoyalangan qahramonlarni ishlatma.
+- Tibbiyot, moliya kabi sohalarda kafolat va davolash va'dalari berma.`;
 
 export const HANDOFF_PROMPTS = {
   writer: (text) => `Quyidagi material asosida Instagram va Telegram uchun tayyor post matni (caption) yoz:\n\n${text}`,

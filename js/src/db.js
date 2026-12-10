@@ -70,6 +70,38 @@ CREATE TABLE IF NOT EXISTS events (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_events_created ON events(created_at);
+
+-- Sekretar mavzu scriptlari va kalit so'z bo'yicha tayyor javoblar
+CREATE TABLE IF NOT EXISTS scripts (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  title      TEXT NOT NULL,
+  keywords   TEXT NOT NULL DEFAULT '',          -- vergul bilan: "narx, qancha, price"
+  body       TEXT NOT NULL,
+  mode       TEXT NOT NULL DEFAULT 'ai',        -- ai: sekretar shunga amal qiladi | exact: aynan shu matn yuboriladi
+  channels   TEXT NOT NULL DEFAULT 'all',       -- all | "tg_user,tg_business,..."
+  enabled    INTEGER NOT NULL DEFAULT 1,
+  hits       INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+-- Telegram akkaunt (sessiya) orqali rejali xabarlar
+CREATE TABLE IF NOT EXISTS auto_messages (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  title      TEXT NOT NULL DEFAULT '',
+  chat       TEXT NOT NULL,                     -- @username, t.me havola yoki chat ID
+  chat_title TEXT NOT NULL DEFAULT '',
+  text       TEXT NOT NULL,
+  kind       TEXT NOT NULL DEFAULT 'daily',     -- once | daily | weekly
+  run_at     TEXT NOT NULL DEFAULT '',          -- once: UTC ISO
+  time       TEXT NOT NULL DEFAULT '',          -- daily/weekly: "HH:MM" (TIMEZONE bo'yicha)
+  weekdays   TEXT NOT NULL DEFAULT '',          -- weekly: "1,3,5" (1 = dushanba)
+  enabled    INTEGER NOT NULL DEFAULT 1,
+  last_run   TEXT,
+  last_result TEXT NOT NULL DEFAULT '',
+  sent_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
 `;
 
 let db;

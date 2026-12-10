@@ -1,0 +1,112 @@
+<%- include("partials/head") %>
+<%
+  const e = editing || {};
+  const kind = e.kind || "daily";
+  const eDays = String(e.weekdays || "1,2,3,4,5").split(",");
+  const dayName = Object.fromEntries(weekdays);
+  const online = st.status === "online";
+%>
+
+<section class="hero">
+  <div>
+    <h2>⚡ Avto-xabarlar</h2>
+    <p>Telegram akkauntingizdan rejali xabarlar: eslatmalar, kunlik e'lonlar, guruh va kanallarga haftalik postlar.</p>
+  </div>
+  <div class="hero-stats">
+    <div><b><%= rows.length %></b><span>Jami</span></div>
+    <div><b><%= rows.filter(r => r.enabled).length %></b><span>Faol</span></div>
+    <div><b><%= rows.reduce((a, r) => a + Number(r.sent_count || 0), 0) %></b><span>Yuborilgan</span></div>
+  </div>
+</section>
+
+<% if (!online) { %>
+  <div class="alert warn" role="status"><%- icon("alert", 18) %><span>Telegram akkaunt ulanmagan — xabarlar yuborilmaydi. <a href="/telegram">Telegram akkaunt</a> bo'limida kiring.</span></div>
+<% } %>
+
+<section class="grid-1-1">
+  <article class="card">
+    <header class="card-head">
+      <div><h2><%= e.id ? "Tahrirlash" : "Yangi avto-xabar" %></h2><p class="muted">Vaqtlar <%= process.env.TIMEZONE || "Asia/Tashkent" %> bo'yicha</p></div>
+      <% if (e.id) { %><a class="btn ghost sm" href="/auto"><%- icon("x", 14) %>Bekor</a><% } %>
+    </header>
+    <form method="post" action="/auto" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (e.id) { %><input type="hidden" name="id" value="<%= e.id %>"><% } %>
+      <label class="field"><span class="label">Nomi (ixtiyoriy)</span><input type="text" name="title" value="<%= e.title || '' %>" maxlength="120" placeholder="Masalan: Ertalabki salom"></label>
+      <div class="field">
+        <span class="label">Kimga</span>
+        <input type="text" name="chat" value="<%= e.chat || '' %>" required placeholder="@username, @kanal yoki chat ID">
+        <input type="hidden" name="chat_title" value="<%= e.chat_title || '' %>">
+        <div><button class="btn sm" type="button" data-dialogs-load <%= online ? '' : 'disabled' %>><%- icon("users", 14) %>Suhbatlardan tanlash</button></div>
+        <input type="text" class="dialog-search" data-dialog-search placeholder="Qidirish..." hidden>
+        <div class="dialog-picker" data-dialogs hidden></div>
+      </div>
+      <label class="field"><span class="label">Xabar matni</span><textarea name="text" rows="6" maxlength="4000" required><%= e.text || '' %></textarea></label>
+      <fieldset class="field">
+        <legend class="label">Qachon</legend>
+        <div class="segmented" data-kind>
+          <% for (const [k, n] of Object.entries(kinds)) { %>
+            <label><input type="radio" name="kind" value="<%= k %>" <%= kind === k ? 'checked' : '' %>><span><%= n %></span></label>
+          <% } %>
+        </div>
+      </fieldset>
+      <label class="field" data-kind-show="once"><span class="label">Sana va vaqt</span><input type="datetime-local" name="run_at" value="<%= toLocalInput(e.run_at) %>"></label>
+      <label class="field" data-kind-show="daily,weekly"><span class="label">Vaqt</span><input type="time" name="time" value="<%= e.time || '09:00' %>"></label>
+      <fieldset class="field" data-kind-show="weekly">
+        <legend class="label">Hafta kunlari</legend>
+        <div class="chips weekday-chips">
+          <% for (const [d, n] of weekdays) { %>
+            <label class="chip"><input type="checkbox" name="weekdays" value="<%= d %>" <%= eDays.includes(String(d)) ? 'checked' : '' %>><span><%= n %></span></label>
+          <% } %>
+        </div>
+      </fieldset>
+      <div><button class="btn primary" type="submit"><%- icon("check", 16) %><%= e.id ? "Saqlash" : "Qo'shish" %></button></div>
+    </form>
+  </article>
+
+  <article class="card">
+    <header class="card-head"><div><h2>Rejadagi xabarlar</h2><p class="muted">Bir martalik xabar yuborilgach avtomatik o'chadi</p></div></header>
+    <% if (!rows.length) { %>
+      <div class="empty-state"><%- icon("zap", 32) %><h3>Hali avto-xabar yo'q</h3><p class="muted">Masalan: har dushanba 09:00 da guruhga haftalik e'lon.</p></div>
+    <% } else { %>
+      <div class="script-list">
+        <% for (const r of rows) { %>
+          <div class="auto-item<%= r.enabled ? '' : ' off' %>">
+            <div class="auto-icon"><%- icon(r.kind === 'once' ? 'clock' : 'refresh', 20) %></div>
+            <div>
+              <div class="script-title"><%= r.title || r.chat_title || r.chat %>
+                <span class="mode-badge ai"><%= kinds[r.kind] %></span>
+                <% if (r.last_result && r.last_result !== 'ok') { %><span class="pill err" title="<%= r.last_result %>">Xato</span><% } %>
+              </div>
+              <div class="auto-text"><%= r.text %></div>
+              <div class="auto-meta">
+                <span><%- icon("send", 12) %><%= r.chat_title ? r.chat_title + ' · ' : '' %><%= r.chat %></span>
+                <span><%- icon("clock", 12) %><%= r.kind === 'once' ? fmt(r.run_at) : r.time + (r.kind === 'weekly' ? ' · ' + r.weekdays.split(',').map(d => dayName[d]).join(', ') : '') %></span>
+                <% if (r.next) { %><span>Keyingisi: <b><%= fmt(r.next.toISOString()) %></b></span><% } %>
+                <span><%= r.sent_count %> marta yuborilgan</span>
+              </div>
+              <% if (r.last_result && r.last_result !== 'ok') { %><div class="hint status-text bad"><%= r.last_result %></div><% } %>
+            </div>
+            <div class="script-actions">
+              <form class="inline" method="post" action="/auto/<%= r.id %>/send" data-confirm="Xabar hozir yuborilsinmi?">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="icon-btn" type="submit" title="Hozir yuborish" aria-label="Hozir yuborish" <%= online ? '' : 'disabled' %>><%- icon("send", 16) %></button>
+              </form>
+              <a class="icon-btn" href="/auto?edit=<%= r.id %>" title="Tahrirlash" aria-label="Tahrirlash"><%- icon("edit", 16) %></a>
+              <form class="inline" method="post" action="/auto/<%= r.id %>/toggle">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="icon-btn" type="submit" title="<%= r.enabled ? 'To\'xtatish' : 'Yoqish' %>" aria-label="Yoqish/to'xtatish"><%- icon(r.enabled ? "check" : "x", 16) %></button>
+              </form>
+              <form class="inline" method="post" action="/auto/<%= r.id %>/delete" data-confirm="O'chirilsinmi?">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="icon-btn danger" type="submit" title="O'chirish" aria-label="O'chirish"><%- icon("trash", 16) %></button>
+              </form>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    <% } %>
+  </article>
+</section>
+
+<%- include("partials/foot") %>

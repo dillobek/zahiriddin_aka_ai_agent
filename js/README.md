@@ -8,7 +8,11 @@ Instagram webhook va kontent joylovchi ishlaydi.
 | Qism | Vazifasi |
 |---|---|
 | **Telegram bot** (grammY) | 4 ta Claude agent: Maslahatchi, Ssenarist, Yozuvchi, Montajchi. Javob ostidagi tugmalar natijani keyingi agentga uzatadi |
-| **Video** | Ssenariy → «🎥 Kadrlar bilan montaj» (ffmpeg) yoki «✨ Animatsion video» (AI rasmlar + harakat + yozuvlar). Ixtiyoriy diktor ovozi (OpenAI TTS). Tayyor video ostida: joylash → Telegram / Instagram / ikkalasi, keyin «…ga ham chiqarish» |
+| **Video** | Ssenariy → «🎥 Kadrlar bilan montaj» (ffmpeg) yoki «✨ Animatsion video». Animatsiya brend ranglari, logo, kinetik yozuvlar, ro'yxatlar, raqamlar, subtitr, o'tishlar va fon musiqasi bilan yig'iladi (OpenAI'siz ham). Diktor: «🎤 O'zim o'qiyman» (ovozli xabar), «🤖 O'zing qil» (AI ovoz) yoki «🎵 Diktorsiz». Tayyor video ostida: joylash → Telegram / Instagram / ikkalasi |
+| **Brend** | Panelda: nom, faoliyat turi, tavsif, auditoriya, CTA, aloqa, 4 rang, logo, fon musiqasi, shrift, harakat uslubi. Jonli ko'rinish va namuna video. Agentlar ham shu ma'lumotga tayanadi |
+| **Mavzu scriptlari** | Kalit so'z → tayyor javob (OpenAI'siz) yoki AI uchun ko'rsatma. Kanallar bo'yicha |
+| **Telegram akkaunt** | Shaxsiy akkaunt sessiyasi (telefon → kod → 2FA): shaxsiy chatlarga avto-javob, guruhlarda kalit so'zga javob, ish vaqti va pauza |
+| **Avto-xabarlar** | Telegram akkauntdan bir martalik, har kungi yoki hafta kunlaridagi xabarlar; suhbatlardan tanlash |
 | **Sekretar** (OpenAI) | Instagram direct va kommentlar, Telegram Business direct va guruhlarga avtomatik javob beradi |
 | **Kontent joylovchi** | Telegram kanal va Instagramga darhol yoki rejalashtirib joylaydi |
 | **Boshqaruv paneli** | Statistika va grafiklar, kontent navbati, sekretar sozlamalari va sinov chati, agentlar, foydalanuvchilar va ruxsatlar, barcha ulanishlar. Yorug' va qorong'i rejim, telefonda ham qulay |

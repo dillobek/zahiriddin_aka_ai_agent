@@ -1,0 +1,188 @@
+<%- include("partials/head") %>
+<%
+  const c = b.colors;
+  const corner = value("brand_logo_corner") || "top-right";
+  const cornerCls = { "top-left": "tl", "top-right": "", "bottom-left": "bl", "bottom-right": "br" }[corner] ?? "";
+  const presets = [
+    ["#4f46e5", "#0ea5e9", "#f59e0b"], ["#0f766e", "#0ea5e9", "#facc15"], ["#be123c", "#f97316", "#fde047"],
+    ["#111827", "#4b5563", "#22d3ee"], ["#7c3aed", "#db2777", "#fbbf24"], ["#065f46", "#84cc16", "#fef08a"],
+    ["#1e3a8a", "#2563eb", "#f43f5e"], ["#78350f", "#d97706", "#fef3c7"],
+  ];
+%>
+
+<section class="hero">
+  <div>
+    <h2>🎨 Brend studiyasi</h2>
+    <p>Logo, ranglar va faoliyat turini kiriting. Animatsion videolar, ssenariylar va post matnlari shu brendga moslab yaratiladi.</p>
+  </div>
+  <div class="hero-stats">
+    <div><b><%= hasLogo ? "✓" : "—" %></b><span>Logo</span></div>
+    <div><b><%= hasMusic ? "✓" : "—" %></b><span>Musiqa</span></div>
+    <div><b><%= b.typeName ? "✓" : "—" %></b><span>Faoliyat</span></div>
+  </div>
+</section>
+
+<form method="post" action="/brand" enctype="multipart/form-data" class="brand-layout" data-brand-form>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="stack">
+    <article class="card">
+      <header class="card-head"><div><h2>Biznes haqida</h2><p class="muted">Claude ssenariy va videolarni shu ma'lumot asosida yozadi</p></div></header>
+      <div class="form-grid">
+        <label class="field">
+          <span class="label">Brend nomi</span>
+          <input type="text" name="brand_name" value="<%= value('brand_name') %>" maxlength="80" placeholder="Masalan: Shifo Med" data-pv="name">
+        </label>
+        <label class="field">
+          <span class="label">Faoliyat turi</span>
+          <select name="brand_type">
+            <% for (const [k, n] of types) { %><option value="<%= k %>" <%= value('brand_type') === k ? 'selected' : '' %>><%= n %></option><% } %>
+          </select>
+        </label>
+        <label class="field full">
+          <span class="label">Biznes tavsifi</span>
+          <textarea name="brand_description" rows="3" maxlength="1500" placeholder="Nima qilasiz, nimasi bilan ajralib turasiz, asosiy xizmat/mahsulotlar"><%= value('brand_description') %></textarea>
+        </label>
+        <label class="field">
+          <span class="label">Maqsadli auditoriya</span>
+          <input type="text" name="brand_audience" value="<%= value('brand_audience') %>" maxlength="200" placeholder="Masalan: 25-45 yoshli ota-onalar">
+        </label>
+        <label class="field">
+          <span class="label">Muloqot ohangi</span>
+          <input type="text" name="brand_tone" value="<%= value('brand_tone') %>" maxlength="200" placeholder="Masalan: samimiy, ishonchli, qisqa">
+        </label>
+        <label class="field">
+          <span class="label">Chaqiriq (CTA)</span>
+          <input type="text" name="brand_cta" value="<%= value('brand_cta') %>" maxlength="60" placeholder="Masalan: Bugunoq yoziling!" data-pv="cta">
+          <span class="hint">Videoning oxirgi kadrida tugma ko'rinishida chiqadi</span>
+        </label>
+        <label class="field">
+          <span class="label">Aloqa ma'lumotlari</span>
+          <textarea name="brand_contacts" rows="2" maxlength="300" placeholder="+998 90 123 45 67&#10;@username"><%= value('brand_contacts') %></textarea>
+          <span class="hint">Har biri yangi qatordan — videoning oxirida chiqadi</span>
+        </label>
+      </div>
+    </article>
+
+    <article class="card">
+      <header class="card-head"><div><h2>Ranglar</h2><p class="muted">Video foni, urg'u elementlari va tugmalar shu ranglarda</p></div></header>
+      <div class="color-grid">
+        <% for (const [k, n, v] of [["brand_primary", "Asosiy", c.primary], ["brand_secondary", "Ikkinchi", c.secondary], ["brand_accent", "Urg'u", c.accent], ["brand_text_color", "Matn", c.text]]) { %>
+          <label class="color-field">
+            <span class="label"><%= n %></span>
+            <input type="color" name="<%= k %>" value="<%= v %>" data-pv-color="<%= k %>">
+            <span class="hex" data-hex-for="<%= k %>"><%= v %></span>
+          </label>
+        <% } %>
+      </div>
+      <div class="small-title">Tayyor palitralar</div>
+      <div class="preset-row">
+        <% for (const p of presets) { %>
+          <button type="button" class="preset" data-preset="<%= p.join(',') %>" aria-label="Palitra <%= p.join(', ') %>">
+            <% for (const col of p) { %><i data-bg="<%= col %>"></i><% } %>
+          </button>
+        <% } %>
+      </div>
+    </article>
+
+    <article class="card">
+      <header class="card-head"><div><h2>Logo, musiqa va shrift</h2><p class="muted">Fayllar serverda saqlanadi va har bir videoga qo'shiladi</p></div></header>
+      <div class="upload-grid">
+        <label class="upload-tile<%= hasLogo ? ' has' : '' %>">
+          <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" data-file-label>
+          <% if (hasLogo) { %><img src="/brand/logo.png?t=<%= stamp %>" alt="Joriy logo"><% } else { %><%- icon("image", 28) %><% } %>
+          <b><%= hasLogo ? "Logoni almashtirish" : "Logo yuklash" %></b>
+          <small>PNG (shaffof fonli) tavsiya etiladi</small>
+          <span class="file-name" data-file-name></span>
+        </label>
+        <label class="upload-tile<%= hasMusic ? ' has' : '' %>">
+          <input type="file" name="music" accept="audio/*" data-file-label>
+          <%- icon("music", 28) %>
+          <b><%= hasMusic ? "Musiqani almashtirish" : "Fon musiqasi" %></b>
+          <small>MP3 / M4A, mualliflik huquqi sizda bo'lsin</small>
+          <span class="file-name" data-file-name></span>
+        </label>
+        <label class="upload-tile<%= hasFont ? ' has' : '' %>">
+          <input type="file" name="font" accept=".ttf,.otf,font/ttf,font/otf" data-file-label>
+          <%- icon("text", 28) %>
+          <b><%= hasFont ? "Shriftni almashtirish" : "Brend shrifti" %></b>
+          <small>TTF / OTF (ixtiyoriy)</small>
+          <span class="file-name" data-file-name></span>
+        </label>
+      </div>
+      <div class="preset-row">
+        <% if (hasLogo) { %><label class="remove-check"><input type="checkbox" name="remove_logo" value="1"> Logoni o'chirish</label><% } %>
+        <% if (hasMusic) { %><label class="remove-check"><input type="checkbox" name="remove_music" value="1"> Musiqani o'chirish</label>
+          <audio controls preload="none" src="/brand/music.mp3"></audio><% } %>
+        <% if (hasFont) { %><label class="remove-check"><input type="checkbox" name="remove_font" value="1"> Shriftni o'chirish</label><% } %>
+      </div>
+      <div class="divider"></div>
+      <div class="form-grid">
+        <label class="field">
+          <span class="label">Logo joylashuvi</span>
+          <select name="brand_logo_corner" data-pv-corner>
+            <% for (const [k, n] of [["top-right", "Yuqori o'ng"], ["top-left", "Yuqori chap"], ["bottom-right", "Pastki o'ng"], ["bottom-left", "Pastki chap"]]) { %>
+              <option value="<%= k %>" <%= corner === k ? 'selected' : '' %>><%= n %></option>
+            <% } %>
+          </select>
+        </label>
+        <div class="field">
+          <span class="label">Musiqa balandligi</span>
+          <div class="range-row">
+            <input type="range" name="brand_music_volume" min="0" max="60" step="1" value="<%= Math.round(b.musicVolume * 100) %>" data-range>
+            <output data-range-out><%= Math.round(b.musicVolume * 100) %>%</output>
+          </div>
+          <span class="hint">Diktor gapirganda musiqa avtomatik pasayadi</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <header class="card-head"><div><h2>Harakat uslubi</h2><p class="muted">Sahnalar orasidagi o'tishlar va animatsiya tempi</p></div></header>
+      <div class="option-cards">
+        <% for (const [k, n] of motions) { const [title, desc] = n.split(" — "); %>
+          <label class="option-card">
+            <input type="radio" name="brand_motion" value="<%= k %>" <%= b.motion === k ? 'checked' : '' %>>
+            <span><b><%= title %></b><small><%= desc %></small></span>
+          </label>
+        <% } %>
+      </div>
+    </article>
+
+    <div class="save-bar">
+      <span class="muted">O'zgarishlar keyingi videodan boshlab qo'llanadi</span>
+      <button class="btn primary" type="submit"><%- icon("check", 16) %>Brendni saqlash</button>
+    </div>
+  </div>
+
+  <aside class="brand-side">
+    <article class="card">
+      <header class="card-head"><div><h2>Jonli ko'rinish</h2><p class="muted">Video kadri taxminan shunday bo'ladi</p></div></header>
+      <div class="phone">
+        <div class="phone-screen" data-phone>
+          <span class="pv-bar"></span>
+          <% if (hasLogo) { %><img class="pv-logo <%= cornerCls %>" src="/brand/logo.png?t=<%= stamp %>" alt="" data-pv-logo><% } %>
+          <h3 data-pv-out="name"><%= b.name || "Brend nomi" %></h3>
+          <span class="pv-line"></span>
+          <span class="pv-cta" data-pv-out="cta"><%= b.cta || "Hoziroq bog'laning!" %></span>
+          <span class="pv-sub">Diktor matni shu yerda subtitr bo'lib chiqadi</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <header class="card-head">
+        <div><h2>Namuna video</h2><p class="muted">Saqlangan brend bilan 10 soniyalik sinov</p></div>
+      </header>
+      <% if (hasPreview) { %>
+        <video class="preview-video" controls playsinline preload="metadata" src="/brand/preview.mp4?t=<%= preview.at || stamp %>" data-preview-video></video>
+      <% } %>
+      <div class="preview-status" data-preview-status data-state="<%= preview.status %>">
+        <% if (preview.status === "running") { %><span class="spinner"></span>Tayyorlanmoqda...<% } else if (preview.status === "error") { %><span class="status-text bad"><%= preview.error %></span><% } %>
+      </div>
+      <button class="btn block" type="button" data-preview-start <%= ffmpeg ? '' : 'disabled' %>><%- icon("play", 16) %>Namuna videoni yaratish</button>
+      <% if (!ffmpeg) { %><p class="hint">Serverda ffmpeg o'rnatilmagan.</p><% } %>
+    </article>
+  </aside>
+</form>
+
+<%- include("partials/foot") %>

@@ -1,0 +1,135 @@
+<%- include("partials/head") %>
+<%
+  const pill = { online: ["on", "Ulangan"], connecting: ["wait", "Ulanmoqda"], error: ["err", "Xato"], off: ["off", "Ulanmagan"] }[st.status];
+  const step = !st.configured ? 1 : st.login ? (st.login.step === "code" ? 3 : 4) : st.hasSession ? 5 : 2;
+%>
+
+<section class="hero">
+  <div>
+    <h2>✈️ Telegram akkaunt</h2>
+    <p>Shaxsiy Telegram akkauntingizni ulang — sekretar sizning nomingizdan mijozlarga javob beradi, guruhlarda kalit so'zlarga javob qaytaradi va rejali xabarlarni yuboradi.</p>
+  </div>
+  <div class="hero-stats">
+    <div><b><span class="pill <%= pill[0] %>"><%= pill[1] %></span></b><span>Holat</span></div>
+    <div><b><%= st.replied %></b><span>Javob (sessiyada)</span></div>
+    <div><b><%= scriptsCount %></b><span>Faol script</span></div>
+  </div>
+</section>
+
+<section class="grid-1-2">
+  <div class="stack">
+    <article class="card">
+      <header class="card-head"><div><h2>Ulanish</h2><p class="muted">Kirish uchun bir martalik amallar</p></div></header>
+      <div class="stepper" aria-hidden="true"><% for (let i = 1; i <= 4; i++) { %><span class="<%= step > i ? 'done' : '' %>"></span><% } %></div>
+
+      <% if (st.hasSession && !st.login) { %>
+        <div class="account-card">
+          <div class="account-avatar"><%= (st.me?.name || "T").slice(0, 1).toUpperCase() %></div>
+          <div class="account-info">
+            <b><%= st.me?.name || "Telegram akkaunt" %></b>
+            <span class="muted small"><%= [st.me?.username ? '@' + st.me.username : '', st.me?.phone || ''].filter(Boolean).join(' · ') %></span>
+            <span><span class="pill <%= pill[0] %>"><%= pill[1] %></span></span>
+          </div>
+        </div>
+        <% if (st.error) { %><div class="alert err"><%- icon("alert", 18) %><span><%= st.error %></span></div><% } %>
+        <div class="preset-row">
+          <form class="inline" method="post" action="/telegram/reconnect"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm" type="submit"><%- icon("refresh", 14) %>Qayta ulash</button></form>
+          <form class="inline" method="post" action="/telegram/logout" data-confirm="Akkauntdan chiqilsinmi? Sessiya o'chiriladi."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm danger" type="submit"><%- icon("logout", 14) %>Chiqish</button></form>
+        </div>
+      <% } else if (st.login && st.login.step === "code") { %>
+        <form method="post" action="/telegram/login/code" class="stack">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <p>Kod <b><%= st.login.phone %></b> raqamli Telegram'ingizga yuborildi (Telegram ilovasidagi «Telegram» rasmiy chatiga).</p>
+          <label class="field"><span class="label">Tasdiqlash kodi</span>
+            <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required placeholder="12345" autofocus>
+          </label>
+          <div class="preset-row"><button class="btn primary" type="submit"><%- icon("check", 16) %>Tasdiqlash</button></div>
+        </form>
+        <form method="post" action="/telegram/login/cancel"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm" type="submit">Bekor qilish</button></form>
+      <% } else if (st.login && st.login.step === "password") { %>
+        <form method="post" action="/telegram/login/password" class="stack">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <p>Akkauntingizda ikki bosqichli himoya yoqilgan. Bulutli parolni kiriting.</p>
+          <label class="field"><span class="label">2FA parol</span>
+            <input type="password" name="password" autocomplete="current-password" required autofocus>
+            <% if (st.login.hint) { %><span class="hint">Eslatma: <%= st.login.hint %></span><% } %>
+          </label>
+          <div><button class="btn primary" type="submit"><%- icon("lock", 16) %>Kirish</button></div>
+        </form>
+        <form method="post" action="/telegram/login/cancel"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm" type="submit">Bekor qilish</button></form>
+      <% } else { %>
+        <form method="post" action="/telegram/creds" class="stack">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="help-box">
+            <b>1-qadam: API kalitlari</b>
+            <ol>
+              <li><a href="https://my.telegram.org/apps" target="_blank" rel="noopener">my.telegram.org</a> ga telefon raqamingiz bilan kiring.</li>
+              <li>«API development tools» → ilova nomini yozing (masalan: AI Agent).</li>
+              <li>Chiqqan <b>api_id</b> va <b>api_hash</b> ni shu yerga kiriting.</li>
+            </ol>
+          </div>
+          <div class="form-grid">
+            <label class="field"><span class="label">API ID</span><input type="text" name="tg_api_id" inputmode="numeric" value="<%= value('tg_api_id') %>" required></label>
+            <label class="field"><span class="label">API hash</span><input type="password" name="tg_api_hash" placeholder="<%= apiHashMasked || '32 belgili kod' %>" autocomplete="off" <%= apiHashMasked ? '' : 'required' %>></label>
+          </div>
+          <div><button class="btn" type="submit"><%- icon("key", 16) %>Saqlash</button></div>
+        </form>
+        <% if (st.configured) { %>
+          <div class="divider"></div>
+          <form method="post" action="/telegram/login/phone" class="stack">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <b>2-qadam: Telefon raqam</b>
+            <label class="field"><span class="label">Telefon</span><input type="tel" name="phone" placeholder="+998901234567" autocomplete="tel" required></label>
+            <div><button class="btn primary" type="submit"><%- icon("send", 16) %>Kod olish</button></div>
+          </form>
+        <% } %>
+      <% } %>
+    </article>
+
+    <article class="card">
+      <header class="card-head"><h2>Xavfsizlik</h2></header>
+      <ul class="feature-list">
+        <li><%- icon("shield", 16) %><span>Sessiya faqat sizning serveringiz bazasida saqlanadi. Telegram → Sozlamalar → Qurilmalar bo'limida «AI Agent» ko'rinadi va istalgan vaqt uzib qo'yish mumkin.</span></li>
+        <li><%- icon("alert", 16) %><span>Spam qilmang: notanish odamlarga ommaviy xabar yuborish akkauntni bloklashga olib keladi. Avto-javob faqat sizga yozganlarga ishlaydi.</span></li>
+      </ul>
+    </article>
+  </div>
+
+  <article class="card">
+    <header class="card-head"><div><h2>Avto-javob sozlamalari</h2><p class="muted">Avval mavzu scriptlari, topilmasa AI sekretar javob beradi</p></div></header>
+    <form method="post" action="/telegram/settings" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="toggle-grid">
+        <% for (const [k, n, d] of [
+          ["tg_user_autoreply", "Shaxsiy chatlarga avto-javob", "Sizga yozgan mijozlarga javob beradi"],
+          ["tg_user_ai", "Script topilmasa AI javob bersin", openaiReady ? "Sekretar promptiga tayanadi" : "OpenAI kaliti kerak"],
+          ["tg_user_contacts", "Kontaktlarimga ham javob bersin", "O'chiq bo'lsa faqat notanishlarga"],
+          ["tg_user_groups_keywords", "Guruhlarda kalit so'zga javob", "Faqat «Aynan shu matn» scriptlari"],
+        ]) { %>
+          <label class="switch">
+            <input type="checkbox" name="<%= k %>" value="1" <%= value(k) === '1' ? 'checked' : '' %>>
+            <span class="switch-track" aria-hidden="true"></span>
+            <span><%= n %><br><small class="muted"><%= d %></small></span>
+          </label>
+        <% } %>
+      </div>
+      <div class="form-grid">
+        <label class="field"><span class="label">Ish vaqti</span>
+          <input type="text" name="tg_user_hours" value="<%= value('tg_user_hours') %>" placeholder="09:00-21:00">
+          <span class="hint">Bo'sh qoldirilsa — kecha-kunduz javob beradi</span>
+        </label>
+        <label class="field"><span class="label">Bir chatga pauza (daqiqa)</span>
+          <input type="number" name="tg_user_cooldown" min="0" max="1440" value="<%= value('tg_user_cooldown') || 0 %>">
+          <span class="hint">0 — har bir xabarga javob</span>
+        </label>
+      </div>
+      <div class="preset-row">
+        <button class="btn primary" type="submit"><%- icon("check", 16) %>Saqlash</button>
+        <a class="btn" href="/scripts"><%- icon("script", 16) %>Mavzu scriptlari</a>
+        <a class="btn" href="/auto"><%- icon("zap", 16) %>Avto-xabarlar</a>
+      </div>
+    </form>
+  </article>
+</section>
+
+<%- include("partials/foot") %>

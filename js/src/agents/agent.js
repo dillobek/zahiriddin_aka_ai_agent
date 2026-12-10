@@ -1,3 +1,4 @@
+import * as brand from "../brand.js";
 import * as claude from "../ai/claude.js";
 import * as db from "../db.js";
 
@@ -25,7 +26,11 @@ export class ClaudeAgent {
 
   async chat(userId, text) {
     const messages = [...this.history(userId), { role: "user", content: text }];
-    const answer = (await claude.ask(this.system, messages)) || "(bo'sh javob)";
+    const brandInfo = brand.promptContext();
+    const system = brandInfo.includes("Brend nomi") || brandInfo.includes("Faoliyat turi")
+      ? `${this.system}\n\nFoydalanuvchining biznesi (javoblarni shunga moslab yoz):\n${brandInfo}`
+      : this.system;
+    const answer = (await claude.ask(system, messages)) || "(bo'sh javob)";
     const now = db.nowIso();
     const insert = "INSERT INTO agent_history(user_id, agent, role, content, created_at) VALUES(?,?,?,?,?)";
     db.run(insert, userId, this.key, "user", text, now);

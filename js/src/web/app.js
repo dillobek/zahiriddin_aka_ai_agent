@@ -30,6 +30,8 @@ import * as secretary from "../secretary/service.js";
 import * as settings from "../settings.js";
 import * as users from "../users.js";
 import { fmtLocal, truncate } from "../utils.js";
+import * as userbot from "../userbot/index.js";
+import { registerExtras } from "./extras.js";
 import { icon } from "./icons.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -84,7 +86,11 @@ function connectionStatus(manager) {
     { name: "OpenAI", ok: settings.isSet("openai_api_key"), detail: settings.get("openai_model") },
     { name: "Instagram", ok: settings.isSet("ig_user_id") && settings.isSet("ig_access_token"), detail: settings.isSet("ig_app_secret") ? "Webhook imzolangan" : "App Secret yo'q" },
     { name: "Telegram kanal", ok: settings.isSet("tg_channel_id"), detail: settings.get("tg_channel_id") || "Kiritilmagan" },
-    { name: "ffmpeg", ok: ffmpegAvailable(), detail: ffmpegAvailable() ? "Avto-montaj tayyor" : "O'rnatilmagan" },
+    { name: "ffmpeg", ok: ffmpegAvailable(), detail: ffmpegAvailable() ? "Video montaj tayyor" : "O'rnatilmagan" },
+    (() => {
+      const st = userbot.status();
+      return { name: "Telegram akkaunt", ok: st.status === "online", detail: st.me?.name || (st.hasSession ? st.error || "Ulanmoqda" : "Ulanmagan") };
+    })(),
   ];
 }
 
@@ -352,6 +358,8 @@ export function createApp(manager) {
     if (!answer) return res.status(502).json({ error: "Javob olinmadi — OpenAI kaliti va modelini tekshiring." });
     res.json({ answer });
   });
+
+  registerExtras(app, { flash, csrfOk });
 
   // ---------- agentlar ----------
   app.get("/agents", (req, res) => {

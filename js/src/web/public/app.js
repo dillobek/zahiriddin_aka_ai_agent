@@ -317,3 +317,137 @@ window.addEventListener("resize", () => {
   resizeTimer = setTimeout(renderCharts, 150);
 });
 renderCharts();
+
+// ---------- Brend: jonli ko'rinish, palitralar, namuna video ----------
+const phone = $("[data-phone]");
+if (phone) {
+  const setVar = (k, v) => {
+    const map = { brand_primary: "--pv-primary", brand_secondary: "--pv-secondary", brand_accent: "--pv-accent", brand_text_color: "--pv-text" };
+    if (map[k]) phone.style.setProperty(map[k], v);
+    const hex = $(`[data-hex-for="${k}"]`);
+    if (hex) hex.textContent = v;
+  };
+  $$("[data-pv-color]").forEach((inp) => {
+    setVar(inp.name, inp.value);
+    inp.addEventListener("input", () => setVar(inp.name, inp.value));
+  });
+  $$("[data-pv]").forEach((inp) => {
+    const out = $(`[data-pv-out="${inp.dataset.pv}"]`);
+    const fallback = out?.textContent || "";
+    inp.addEventListener("input", () => out && (out.textContent = inp.value.trim() || fallback));
+  });
+  $$("[data-bg]").forEach((el) => (el.style.background = el.dataset.bg));
+  $$("[data-preset]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const [p, s, a] = btn.dataset.preset.split(",");
+      for (const [k, v] of [["brand_primary", p], ["brand_secondary", s], ["brand_accent", a]]) {
+        const inp = $(`[data-pv-color][name="${k}"]`);
+        inp.value = v;
+        setVar(k, v);
+      }
+    }),
+  );
+  const corner = $("[data-pv-corner]");
+  const logo = $("[data-pv-logo]");
+  corner?.addEventListener("change", () => {
+    if (!logo) return;
+    logo.className = "pv-logo " + ({ "top-left": "tl", "bottom-left": "bl", "bottom-right": "br" }[corner.value] || "");
+  });
+  $$("[data-file-label]").forEach((inp) =>
+    inp.addEventListener("change", () => {
+      const name = inp.files?.[0]?.name || "";
+      const out = $("[data-file-name]", inp.closest(".upload-tile"));
+      if (out) out.textContent = name ? `Tanlandi: ${name}` : "";
+      if (inp.name === "logo" && inp.files?.[0] && logo) logo.src = URL.createObjectURL(inp.files[0]);
+    }),
+  );
+  const range = $("[data-range]");
+  range?.addEventListener("input", () => ($("[data-range-out]").textContent = `${range.value}%`));
+
+  const status = $("[data-preview-status]");
+  const startBtn = $("[data-preview-start]");
+  const poll = async () => {
+    const r = await fetch("/api/brand/preview").then((x) => x.json()).catch(() => null);
+    if (!r) return;
+    if (r.status === "running") {
+      status.innerHTML = '<span class="spinner"></span>Tayyorlanmoqda... (30-90 soniya)';
+      startBtn.disabled = true;
+      setTimeout(poll, 3000);
+    } else if (r.status === "done") {
+      location.reload();
+    } else if (r.status === "error") {
+      status.textContent = r.error;
+      status.className = "preview-status status-text bad";
+      startBtn.disabled = false;
+    }
+  };
+  if (status?.dataset.state === "running") poll();
+  startBtn?.addEventListener("click", async () => {
+    startBtn.disabled = true;
+    status.innerHTML = '<span class="spinner"></span>Boshlanmoqda...';
+    const r = await fetch("/brand/preview", { method: "POST", headers: { "X-CSRF-Token": csrf() } });
+    if (!r.ok) {
+      status.textContent = (await r.json().catch(() => ({}))).error || "Xato";
+      startBtn.disabled = false;
+      return;
+    }
+    setTimeout(poll, 2500);
+  });
+}
+
+// ---------- Avto-xabar: suhbat tanlash ----------
+const pickerBtn = $("[data-dialogs-load]");
+if (pickerBtn) {
+  const box = $("[data-dialogs]");
+  const search = $("[data-dialog-search]");
+  let list = [];
+  const draw = () => {
+    const q = (search.value || "").toLowerCase();
+    box.replaceChildren(
+      ...list
+        .filter((d) => !q || d.title.toLowerCase().includes(q) || d.username.toLowerCase().includes(q))
+        .slice(0, 80)
+        .map((d) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          const t = document.createElement("span");
+          t.textContent = d.title + (d.username ? ` (@${d.username})` : "");
+          const s = document.createElement("small");
+          s.textContent = d.type;
+          b.append(t, s);
+          b.addEventListener("click", () => {
+            $('[name="chat"]').value = d.username ? `@${d.username}` : d.id;
+            $('[name="chat_title"]').value = d.title;
+            box.hidden = true;
+            search.hidden = true;
+          });
+          return b;
+        }),
+    );
+  };
+  pickerBtn.addEventListener("click", async () => {
+    pickerBtn.disabled = true;
+    const r = await fetch("/api/telegram/dialogs").then((x) => x.json()).catch(() => ({ error: "Tarmoq xatosi" }));
+    pickerBtn.disabled = false;
+    if (r.error || !r.dialogs?.length) {
+      box.hidden = false;
+      box.textContent = r.error || "Suhbatlar topilmadi — akkaunt ulanganini tekshiring.";
+      return;
+    }
+    list = r.dialogs;
+    box.hidden = false;
+    search.hidden = false;
+    draw();
+    search.focus();
+  });
+  search.addEventListener("input", draw);
+}
+const kindBox = $("[data-kind]");
+if (kindBox) {
+  const sync = () => {
+    const kind = $("input:checked", kindBox)?.value || "daily";
+    $$("[data-kind-show]").forEach((el) => (el.hidden = !el.dataset.kindShow.split(",").includes(kind)));
+  };
+  $$("input", kindBox).forEach((r) => r.addEventListener("change", sync));
+  sync();
+}
